@@ -1,6 +1,6 @@
 # SDLE Second Assignment
 
-SDLE Second Assignment of group T&lt;0&gt;&lt;7&gt;G&lt;0&gt;&lt;8&gt;.
+SDLE Second Assignment of group T07G08.
 
 Group members:
 
