@@ -1,0 +1,93 @@
+{
+  "lists": {
+    "13555cc725bc4b8586706e80ee76c94e": {
+      "id": "13555cc725bc4b8586706e80ee76c94e",
+      "name": "My First List",
+      "items": [
+        {
+          "id": "78ac16128ebc4cc98b3df73f2d916c4a",
+          "name": "fiambre",
+          "target_qty": 4,
+          "acquired_qty": 2,
+          "acquired": false,
+          "last_modified": 1762688527184234153,
+          "origin": "32c76957",
+          "deleted": false
+        },
+        {
+          "id": "7454ea81264b4b92a4e86ae344b3907d",
+          "name": "macas",
+          "target_qty": 1,
+          "acquired_qty": 0,
+          "acquired": false,
+          "last_modified": 1762689245367747394,
+          "origin": "32c76957",
+          "deleted": false
+        },
+        {
+          "id": "ee383917db2f48209e90914255c860d4",
+          "name": "Macas",
+          "target_qty": 1,
+          "acquired_qty": 0,
+          "acquired": false,
+          "last_modified": 1762688442628362933,
+          "origin": "32c76957",
+          "deleted": false
+        },
+        {
+          "id": "cf6151ba537a4e8ab8e88174501b7381",
+          "name": "peras",
+          "target_qty": 1,
+          "acquired_qty": 0,
+          "acquired": false,
+          "last_modified": 1762688464119503879,
+          "origin": "32c76957",
+          "deleted": false
+        },
+        {
+          "id": "7d49dd92c5f441199463814fceda2198",
+          "name": "presunto",
+          "target_qty": 1,
+          "acquired_qty": 0,
+          "acquired": false,
+          "last_modified": 1762688475482077172,
+          "origin": "32c76957",
+          "deleted": false
+        },
+        {
+          "id": "b51ed28673fe4411bd16e6444dc9e171",
+          "name": "queijo",
+          "target_qty": 4,
+          "acquired_qty": 0,
+          "acquired": false,
+          "last_modified": 1762688517568064581,
+          "origin": "32c76957",
+          "deleted": false
+        }
+      ],
+      "last_modified": 1762689245367872560,
+      "origin": "32c76957",
+      "deleted": false
+    },
+    "26f766bab33d41ec8a0869e248be1db7": {
+      "id": "26f766bab33d41ec8a0869e248be1db7",
+      "name": "queijo",
+      "items": [
+        {
+          "id": "ea864625b6584248825486d5fdc8659e",
+          "name": "Continente",
+          "target_qty": 4,
+          "acquired_qty": 3,
+          "acquired": false,
+          "last_modified": 1762689288956243491,
+          "origin": "32c76957",
+          "deleted": false
+        }
+      ],
+      "last_modified": 1762689288956244050,
+      "origin": "32c76957",
+      "deleted": false
+    }
+  },
+  "selected_list_id": "26f766bab33d41ec8a0869e248be1db7"
+}
