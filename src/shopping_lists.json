@@ -1,0 +1,31 @@
+{
+    "e655846d-e4d1-46dc-bb30-c9792f06744e": {
+        "name": "New List",
+        "items": {
+            "79e62668-f010-4763-8b0f-5c8bfb38269e": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0
+            },
+            "84e2cd8e-1d70-4471-b694-37db7cd85bba": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0
+            },
+            "1ac4c0a3-a484-488a-b39f-c4866b532289": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0
+            },
+            "62200267-4bcb-42fc-9d89-bfd46de1f446": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0
+            }
+        }
+    },
+    "bab0db83-b6ac-4979-8ee6-129a67a466e4": {
+        "name": "87y08780",
+        "items": {}
+    }
+}
