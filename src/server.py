@@ -16,61 +16,12 @@ def save_data(data):
     with open(data_file_path, 'w') as file:
         json.dump(data, file, indent=4)
 
-def merge_list(data, list_id, remote_state):
-    list_exists = data.get(list_id)
-    has_changes = False
+def merge_list(data, list_id, remote_state):  
+    #case last list takes precedence (for now)
+    #here we would use crdt to merge changes
     
-    #case where new list is added
-    if not list_exists:
-        data[list_id] = remote_state
-        save_data(data)
-        return remote_state, True
-    
-    #get timestamps for list name
-    remote_name_ts = remote_state.get('name_timestamp', 0)
-    existing_name_ts = list_exists.get('name_timestamp', 0)
-    
-    #updates to list name
-    if remote_name_ts > existing_name_ts:
-        list_exists['name'] = remote_state.get('name', list_exists.get('name', ''))
-        list_exists['name_timestamp'] = remote_name_ts
-        has_changes = True
-    
-    #if no items exist yet, initialize items dict
-    if 'items' not in list_exists:
-        list_exists['items'] = {}
-
-    remote_items = remote_state.get('items', {})
-    for item_id, remote_item in remote_items.items():
-        remote_ts = remote_item.get('timestamp', 0)
-        
-        if item_id not in list_exists['items']:
-            #new item, just add
-            list_exists['items'][item_id] = remote_item
-            has_changes = True
-        else:
-            #existing item, check timestamp
-            existing_ts = list_exists['items'][item_id].get('timestamp', 0)
-            if remote_ts > existing_ts:
-                list_exists['items'][item_id] = remote_item
-                has_changes = True
-    
-    #delete items
-    deleted_items = remote_state.get('deleted_items', [])
-    for item_id in deleted_items:
-
-        if item_id in list_exists['items']:
-            remote_ts = remote_state.get('delete_timestamp', {}).get(item_id, 0)
-            existing_ts = list_exists['items'][item_id].get('timestamp', 0)
-
-            if remote_ts > existing_ts:
-                del list_exists['items'][item_id]
-                has_changes = True
-    
-    if has_changes:
-        save_data(data)
-    
-    return list_exists, has_changes
+    data[list_id] = remote_state
+    return remote_state, True
 
 
 def run_sync_server(pub_socket):
@@ -84,6 +35,8 @@ def run_sync_server(pub_socket):
         message = socket.recv_string()
         request = json.loads(message)
         
+        subscribed = request.get('subscribed_lists', [])
+        
         data = load_data()
         updated_lists = []
         
@@ -95,6 +48,7 @@ def run_sync_server(pub_socket):
             
             if has_changes:
                 updated_lists.append({'id': list_id, 'state': merged_state})
+                save_data(data)
         
         #publish updates if any (notifies all subscribers), PUB/SUB
         if updated_lists:
@@ -112,6 +66,7 @@ def run_sync_server(pub_socket):
             'lists': [
                 {'id': list_id, 'state': state}
                 for list_id, state in all_lists.items()
+                if list_id in subscribed
             ],
             'timestamp': time.time()
         }

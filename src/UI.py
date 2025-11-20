@@ -92,6 +92,9 @@ class ShoppingListApp:
                     self.sub_socket.close()
             except:
                 pass
+            
+    def get_followed_lists(self):
+        return list(self.lists.keys())
     
     def sync_to_server(self):
         """Send local changes to server."""
@@ -123,7 +126,7 @@ class ShoppingListApp:
                 lists_data.append({'id': list_id, 'state': list_state})
             
             # Send to server
-            request = {'lists': lists_data}
+            request = {'lists': lists_data, 'subscribed_lists': self.get_followed_lists()}
             self.sync_socket.send_string(json.dumps(request))
             
             # Receive response

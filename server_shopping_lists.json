@@ -14,6 +14,54 @@
                 "target_qty": 1,
                 "acquired_qty": 0,
                 "timestamp": 1763642167.9895773
+            },
+            "6ee465a9-fb4e-4831-8f69-226da855639b": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763642198.8511627
+            },
+            "902f6898-1626-4cc9-942d-d26791b228dd": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763642211.1563957
+            },
+            "3f94c3c1-8814-4c1b-84d0-cc2a36930643": {
+                "name": "New Item123",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763642215.2380624
+            },
+            "3754fbb0-c28f-4dc6-b44f-5dd8c0f67552": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763642212.3563852
+            }
+        }
+    },
+    "d0ff12fa-2ad6-4123-b584-afe57782ca55": {
+        "name": "New List",
+        "name_timestamp": 1763667658.1765125,
+        "items": {
+            "f4f3bbb9-077b-434b-8981-e7740c2ef19d": {
+                "name": "what",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763667671.8114955
+            }
+        }
+    },
+    "455d9b1d-3b02-46f6-9cb3-ba7f7b4f6034": {
+        "name": "New List",
+        "name_timestamp": 1763667700.5421317,
+        "items": {
+            "8b02c434-61da-4aea-99c1-8e69c24f6a92": {
+                "name": "teste",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763667761.8814187
             }
         }
     }
