@@ -1,0 +1,6 @@
+Implementação hibrida para os cdrt's
+Para a lista a atualizacao dos itens ser delta para evitar enviar sempre os itens todos usar o OR-SET
+
+PN-Counter (Positive-Negative Counter) para a target quantity e adquired quantity
+a flag de comprado ser so visual ou seja se adquired >= target fica mas nao ter logica no crdt para isso
+para os itens usar o OR-Set (Observed-Removed Set)
