@@ -16,5 +16,17 @@
                 "timestamp": 1763658747.7958617
             }
         }
+    },
+    "c6859fdc-a282-4615-8878-ab465ea082e2": {
+        "name": "Fruta",
+        "name_timestamp": 1763742723.0545945,
+        "items": {
+            "16f925bf-9cda-41d4-a8f8-551f9f11507d": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763742725.610492
+            }
+        }
     }
 }
