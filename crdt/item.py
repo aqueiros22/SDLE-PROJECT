@@ -1,10 +1,15 @@
+import uuid
 from pncounter import PNCounter
 
 # ItemCRDT: representa um item da lista usando dois PNCounters
+# - id: identificador único do item
+# - name: nome do item (editável futuramente com LWW)
 # - target: quantidade desejada (contador de incrementos)
 # - acquired: quantidade adquirida (contador de incrementos)
 class ItemCRDT:
-    def __init__(self, name, replica_id):
+    def __init__(self, item_id, name, replica_id):
+        # identificador único do item
+        self.id = item_id
         # nome do item
         self.name = name
         # contador para a quantidade alvo (PNCounter por réplica)
@@ -27,6 +32,7 @@ class ItemCRDT:
     def to_dict(self):
         # representação simples para inspeção/serialização
         return {
+            "id": self.id,
             "name": self.name,
             "target": self.target.value(),
             "acquired": self.acquired.value(),
