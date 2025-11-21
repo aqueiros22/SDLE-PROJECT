@@ -1,0 +1,20 @@
+{
+    "5199ac54-8b9c-44d0-9d60-d8033d0ddfc5": {
+        "name": "New List",
+        "name_timestamp": 1763658689.6549098,
+        "items": {
+            "2adf7d4d-4829-4d99-b8ea-5afe5772b6d6": {
+                "name": "New Item123",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763659094.754377
+            },
+            "cf8b6097-110d-4887-bb77-c28133d50f4e": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1763658747.7958617
+            }
+        }
+    }
+}
