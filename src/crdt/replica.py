@@ -8,10 +8,11 @@ class Replica:
         # instância da lista CRDT desta réplica
         self.list = ShoppingListCRDT(replica_id)
 
-    def receive(self, delta):
-        # aplica um delta recebido de outra réplica
-        self.list.apply_delta(delta)
+    def receive_state(self, state):
+        # mescla estado recebido de outra réplica (state-based)
+        self.list.merge_state(state)
 
-    def send(self, delta, other_replica):
-        # envia delta para outra réplica (chamada local neste exemplo)
-        other_replica.receive(delta)
+    def send_state(self, other_replica):
+        # envia o estado completo desta réplica para outra (chamada local neste exemplo)
+        state = self.list.get_state()
+        other_replica.receive_state(state)

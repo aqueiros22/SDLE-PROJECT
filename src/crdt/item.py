@@ -22,12 +22,25 @@ class ItemCRDT:
         return self.acquired.value() >= self.target.value()
 
     def set_target(self, delta):
-        # aplica um delta (estrutura do PNCounter) ao target
-        self.target.apply(delta)
+        # compatibilidade: aceita um delta-state ou número
+        # se for dicionário, assume state e faz merge; se for número, aplica incremento
+        if isinstance(delta, dict):
+            self.target.merge_state(delta)
+        else:
+            try:
+                self.target.increment(int(delta))
+            except Exception:
+                pass
 
     def set_acquired(self, delta):
-        # aplica um delta ao acquired
-        self.acquired.apply(delta)
+        # compatibilidade: aceita um delta-state ou número
+        if isinstance(delta, dict):
+            self.acquired.merge_state(delta)
+        else:
+            try:
+                self.acquired.increment(int(delta))
+            except Exception:
+                pass
 
     def to_dict(self):
         # representação simples para inspeção/serialização
@@ -38,3 +51,21 @@ class ItemCRDT:
             "acquired": self.acquired.value(),
             "done": self.is_done()  # apenas informação para UI
         }
+
+    def get_state(self):
+        # devolve estado serializável do ItemCRDT
+        return {
+            "id": self.id,
+            "name": self.name,
+            "target": self.target.get_state(),
+            "acquired": self.acquired.get_state(),
+        }
+
+    def merge_state(self, state):
+        # mescla estado de outro ItemCRDT (state-based)
+        if not isinstance(state, dict):
+            return
+        # nome: manter como está (poderia usar LWW se necessário)
+        # merge counters
+        self.target.merge_state(state.get("target", {}))
+        self.acquired.merge_state(state.get("acquired", {}))
