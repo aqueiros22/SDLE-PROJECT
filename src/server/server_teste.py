@@ -4,17 +4,17 @@ import os
 import time
 import threading
 
-data_file_path = 'server_shopping_lists.json'
+data_file_path = 'server_shopping_lists'
 
-def load_data():
+def load_data(replica_num):
     try:
-        with open(data_file_path, 'r') as f:
+        with open(f"{data_file_path}{replica_num}.json", 'r') as f:
             return json.load(f) or {}
-    except (FileNotFoundError, json.JSONDecodeError, ValueError):
+    except (FileNotFoundError, ValueError):
         return {}
 
-def save_data(data):
-    with open(data_file_path, 'w') as file:
+def save_data(data, replica_num):
+    with open(f"{data_file_path}{replica_num}.json", 'w') as file:
         json.dump(data, file, indent=4) 
 
 def merge_list(data, list_id, remote_state):  
@@ -39,7 +39,7 @@ def run_rep_sock(replica, context):
     socket.bind(f"tcp://*:{sock_port}")
     return socket
 
-def merge_data(message, data):
+def merge_data(message, data, replica_num):
     request = json.loads(message).get("list", "none")
     
     list_id = request['id']
@@ -47,14 +47,14 @@ def merge_data(message, data):
     merged_state, has_changes = merge_list(data, list_id, remote_state)
             
     if has_changes:
-        save_data(data)
+        save_data(data, replica_num)
     
     return data
 
-def send_current_lists(request):
+def send_current_lists(request, replica_num):
     subscribed = request.get('subscribed_lists', [])
     
-    all_lists = load_data() #se calhar passar só a variável data
+    all_lists = load_data(replica_num) #se calhar passar só a variável data
     response = {
         'lists': [
             {'id': list_id, 'state': state}
@@ -77,7 +77,7 @@ def run_replica(replica_num, context):
     
     global running
     
-    data = load_data()
+    data = load_data(replica_num)
     
     while running:
         events = dict(poller.poll(timeout=1000))
@@ -88,11 +88,11 @@ def run_replica(replica_num, context):
             
             print(payload)
             
-            data = merge_data(payload, data)
+            data = merge_data(payload, data, replica_num)
                 
         if rep_socket in events:
             request = rep_socket.recv_string()
-            response = send_current_lists(request)
+            response = send_current_lists(request, replica_num)
             rep_socket.send_string(json.dumps(response))  
         
             
