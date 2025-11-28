@@ -278,11 +278,23 @@ class ShoppingListApp:
         # Top controls
         top = ttk.Frame(main)
         top.pack(fill=tk.X, pady=5)
-        ttk.Button(top, text="Create New List", command=self.create_new_list).pack(side=tk.LEFT, padx=5)
-        ttk.Label(top, text="List ID:").pack(side=tk.LEFT)
-        self.list_id_entry = ttk.Entry(top, width=30)
+        
+        # Create new list controls
+        create_frame = ttk.Frame(top)
+        create_frame.pack(side=tk.LEFT, padx=(0, 20))
+        ttk.Label(create_frame, text="New List:").pack(side=tk.LEFT, padx=5)
+        self.new_list_entry = ttk.Entry(create_frame, width=15)
+        self.new_list_entry.pack(side=tk.LEFT, padx=5)
+        self.new_list_entry.bind('<Return>', lambda event: self.create_new_list())
+        ttk.Button(create_frame, text="Create", command=self.create_new_list).pack(side=tk.LEFT, padx=5)
+        
+        # Join list controls
+        join_frame = ttk.Frame(top)
+        join_frame.pack(side=tk.LEFT)
+        ttk.Label(join_frame, text="List ID:").pack(side=tk.LEFT, padx=5)
+        self.list_id_entry = ttk.Entry(join_frame, width=30)
         self.list_id_entry.pack(side=tk.LEFT, padx=5)
-        ttk.Button(top, text="Join List", command=self.join_list).pack(side=tk.LEFT, padx=5)
+        ttk.Button(join_frame, text="Join List", command=self.join_list).pack(side=tk.LEFT, padx=5)
 
         # List info
         info = ttk.Frame(main)
@@ -291,16 +303,38 @@ class ShoppingListApp:
         self.current_id_label = ttk.Label(info, text="")
         self.current_id_label.pack(side=tk.LEFT, padx=5)
         ttk.Label(info, text="Name:").pack(side=tk.LEFT)
-        self.list_name_entry = ttk.Entry(info, width=30)
-        self.list_name_entry.pack(side=tk.LEFT, padx=5)
-        ttk.Button(info, text="Update Name", command=self.update_list_name).pack(side=tk.RIGHT, padx=5)
+        self.list_name_label = ttk.Label(info, text="", width=30)
+        self.list_name_label.pack(side=tk.LEFT, padx=5)
 
-        # Items tree
-        items_frame = ttk.Frame(main)
-        items_frame.pack(fill=tk.BOTH, expand=True, pady=5)
-        ttk.Button(items_frame, text="Add Item", command=self.add_item).pack(pady=5)
+        # Main content area with sidebar and items
+        content_frame = ttk.Frame(main)
+        content_frame.pack(fill=tk.BOTH, expand=True, pady=5)
+        
+        # Left sidebar for shopping lists
+        sidebar = ttk.Frame(content_frame)
+        sidebar.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
+        
+        ttk.Label(sidebar, text="Shopping Lists:", font=('TkDefaultFont', 10, 'bold')).pack(anchor='w', pady=(0, 5))
+        
+        # Lists listbox
+        self.lists_listbox = tk.Listbox(sidebar, width=25, height=15)
+        self.lists_listbox.pack(fill=tk.BOTH, expand=True)
+        self.lists_listbox.bind('<<ListboxSelect>>', self.on_list_select)
+        
+        # Items tree area
+        items_frame = ttk.Frame(content_frame)
+        items_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+        
+        # Add item controls
+        add_frame = ttk.Frame(items_frame)
+        add_frame.pack(pady=5)
+        ttk.Label(add_frame, text="New Item:").pack(side=tk.LEFT, padx=5)
+        self.new_item_entry = ttk.Entry(add_frame, width=15)
+        self.new_item_entry.pack(side=tk.LEFT, padx=5)
+        self.new_item_entry.bind('<Return>', lambda event: self.add_item())
+        ttk.Button(add_frame, text="Add", command=self.add_item).pack(side=tk.LEFT, padx=5)
 
-        cols = ('name', 'target_qty', 'acquired_qty')
+        cols = ('name', 'acquired_qty', 'target_qty')
         self.items_tree = ttk.Treeview(items_frame, columns=cols, show='headings', height=10)
         for col in cols:
             self.items_tree.heading(col, text=col.replace('_',' ').title())
@@ -313,9 +347,31 @@ class ShoppingListApp:
         # Item edit
         edit = ttk.Frame(main)
         edit.pack(fill=tk.X, pady=5)
-        self.item_name_entry = self.add_labeled_entry(edit, "Item Name:", 0, 0)
-        self.target_qty_entry = self.add_labeled_entry(edit, "Target Qty:", 1, 0, width=10)
-        self.acquired_qty_entry = self.add_labeled_entry(edit, "Acquired Qty:", 1, 2, width=10)
+        
+        # Item name (read-only label)
+        ttk.Label(edit, text="Item Name:").grid(row=0, column=0, sticky='w')
+        self.item_name_label = ttk.Label(edit, text="", width=20, relief='sunken', anchor='w')
+        self.item_name_label.grid(row=0, column=1, padx=5, sticky='w')
+        
+        # Acquired quantity with up/down buttons
+        ttk.Label(edit, text="Acquired Qty:").grid(row=1, column=0, sticky='w')
+        acquired_frame = ttk.Frame(edit)
+        acquired_frame.grid(row=1, column=1, padx=5, sticky='w')
+        ttk.Button(acquired_frame, text="−", width=3, command=self.decrease_acquired_entry).pack(side=tk.LEFT)
+        self.acquired_qty_entry = ttk.Entry(acquired_frame, width=5)
+        self.acquired_qty_entry.pack(side=tk.LEFT, padx=2)
+        ttk.Button(acquired_frame, text="+", width=3, command=self.increase_acquired_entry).pack(side=tk.LEFT)
+
+        # Target quantity with up/down buttons
+        ttk.Label(edit, text="Target Qty:").grid(row=1, column=2, sticky='w', padx=(20, 0))
+        target_frame = ttk.Frame(edit)
+        target_frame.grid(row=1, column=3, padx=5, sticky='w')
+        ttk.Button(target_frame, text="−", width=3, command=self.decrease_target_entry).pack(side=tk.LEFT)
+        self.target_qty_entry = ttk.Entry(target_frame, width=5)
+        self.target_qty_entry.pack(side=tk.LEFT, padx=2)
+        ttk.Button(target_frame, text="+", width=3, command=self.increase_target_entry).pack(side=tk.LEFT)
+        
+        # Action buttons
         ttk.Button(edit, text="Update Item", command=self.update_item).grid(row=2, column=0, pady=5)
         ttk.Button(edit, text="Delete Item", command=self.delete_item).grid(row=2, column=1, pady=5)
 
@@ -327,45 +383,65 @@ class ShoppingListApp:
 
     # List management
     def create_new_list(self):
+        # Get list name from entry field, default to "New List" if empty
+        list_name = self.new_list_entry.get().strip()
+        if not list_name:
+            list_name = "New List"
+        
         self.current_list_id = str(uuid.uuid4())
         current_time = time.time()
         self.lists[self.current_list_id] = {
-            'name': 'New List',
+            'name': list_name,
             'name_timestamp': current_time,
             'items': {}
         }
+        
+        # Clear the entry field after creating
+        self.new_list_entry.delete(0, tk.END)
+        
         self.save_data()
         self.update_ui()
+        # Auto-select the newly created list in the sidebar
+        list_ids = list(self.lists.keys())
+        if self.current_list_id in list_ids:
+            current_index = list_ids.index(self.current_list_id)
+            self.lists_listbox.selection_set(current_index)
 
     def join_list(self):
         list_id = self.list_id_entry.get().strip()
         if list_id in self.lists:
             self.current_list_id = list_id
             self.update_ui()
+            # Auto-select the joined list in the sidebar
+            list_ids = list(self.lists.keys())
+            if self.current_list_id in list_ids:
+                current_index = list_ids.index(self.current_list_id)
+                self.lists_listbox.selection_set(current_index)
         else:
             messagebox.showerror("Error", "List ID not found locally. Try syncing with server first.")
-
-    def update_list_name(self):
-        if self.current_list_id:
-            name = self.list_name_entry.get().strip()
-            if name:
-                self.lists[self.current_list_id]['name'] = name
-                self.lists[self.current_list_id]['name_timestamp'] = time.time()
-                self.save_data()
-                self.update_ui()
 
     # Item management
     def add_item(self):
         if not self.current_list_id:
             messagebox.showerror("Error", "No list selected")
             return
+        
+        # Get item name from entry field, default to "New Item" if empty
+        item_name = self.new_item_entry.get().strip()
+        if not item_name:
+            item_name = "New Item"
+        
         item_id = str(uuid.uuid4())
         self.lists[self.current_list_id]['items'][item_id] = {
-            'name': 'New Item',
+            'name': item_name,
             'target_qty': 1,
             'acquired_qty': 0,
             'timestamp': time.time()
         }
+        
+        # Clear the entry field after adding
+        self.new_item_entry.delete(0, tk.END)
+        
         self.save_data()
         self.update_items_tree()
 
@@ -373,8 +449,10 @@ class ShoppingListApp:
         if not (self.current_list_id and self.selected_item_id):
             return
         try:
+            # Keep the existing name, only update quantities
+            current_item = self.lists[self.current_list_id]['items'][self.selected_item_id]
             self.lists[self.current_list_id]['items'][self.selected_item_id] = {
-                'name': self.item_name_entry.get().strip(),
+                'name': current_item['name'],  # Keep existing name
                 'target_qty': int(self.target_qty_entry.get()),
                 'acquired_qty': int(self.acquired_qty_entry.get()),
                 'timestamp': time.time()
@@ -393,14 +471,66 @@ class ShoppingListApp:
         self.update_items_tree()
         self.clear_edit_fields()
 
+    # Entry helper methods for increment/decrement buttons
+    def increase_target_entry(self):
+        try:
+            current_val = int(self.target_qty_entry.get() or "0")
+            self.target_qty_entry.delete(0, tk.END)
+            self.target_qty_entry.insert(0, str(current_val + 1))
+        except ValueError:
+            self.target_qty_entry.delete(0, tk.END)
+            self.target_qty_entry.insert(0, "1")
+
+    def decrease_target_entry(self):
+        try:
+            current_val = int(self.target_qty_entry.get() or "0")
+            new_val = max(0, current_val - 1)  # Don't go below 0
+            self.target_qty_entry.delete(0, tk.END)
+            self.target_qty_entry.insert(0, str(new_val))
+        except ValueError:
+            self.target_qty_entry.delete(0, tk.END)
+            self.target_qty_entry.insert(0, "0")
+
+    def increase_acquired_entry(self):
+        try:
+            current_val = int(self.acquired_qty_entry.get() or "0")
+            self.acquired_qty_entry.delete(0, tk.END)
+            self.acquired_qty_entry.insert(0, str(current_val + 1))
+        except ValueError:
+            self.acquired_qty_entry.delete(0, tk.END)
+            self.acquired_qty_entry.insert(0, "1")
+
+    def decrease_acquired_entry(self):
+        try:
+            current_val = int(self.acquired_qty_entry.get() or "0")
+            new_val = max(0, current_val - 1)  # Don't go below 0
+            self.acquired_qty_entry.delete(0, tk.END)
+            self.acquired_qty_entry.insert(0, str(new_val))
+        except ValueError:
+            self.acquired_qty_entry.delete(0, tk.END)
+            self.acquired_qty_entry.insert(0, "0")
+
     # UI updates
+    def on_list_select(self, event):
+        selection = self.lists_listbox.curselection()
+        if selection:
+            # Get the list ID from the selected item
+            selected_index = selection[0]
+            list_ids = list(self.lists.keys())
+            if selected_index < len(list_ids):
+                self.current_list_id = list_ids[selected_index]
+                self.update_items_tree()
+                self.clear_edit_fields()
+                # Update the current list info display
+                self.current_id_label.config(text=self.current_list_id)
+                self.list_name_label.config(text=self.lists[self.current_list_id]['name'])
+
     def on_item_select(self, event):
         selected = self.items_tree.selection()
         if selected:
             self.selected_item_id = selected[0]
             item = self.lists[self.current_list_id]['items'][self.selected_item_id]
-            self.item_name_entry.delete(0, tk.END)
-            self.item_name_entry.insert(0, item['name'])
+            self.item_name_label.config(text=item['name'])
             self.target_qty_entry.delete(0, tk.END)
             self.target_qty_entry.insert(0, str(item['target_qty']))
             self.acquired_qty_entry.delete(0, tk.END)
@@ -409,18 +539,34 @@ class ShoppingListApp:
             self.clear_edit_fields()
 
     def clear_edit_fields(self):
-        for entry in [self.item_name_entry, self.target_qty_entry, self.acquired_qty_entry]:
-            entry.delete(0, tk.END)
+        self.item_name_label.config(text="")
+        self.target_qty_entry.delete(0, tk.END)
+        self.acquired_qty_entry.delete(0, tk.END)
         self.selected_item_id = None
 
     def update_ui(self):
+        # Update lists sidebar
+        self.lists_listbox.delete(0, tk.END)
+        list_ids = list(self.lists.keys())
+        for list_id in list_ids:
+            list_name = self.lists[list_id].get('name', 'Unnamed List')
+            # Show list name with truncated ID for better readability
+            display_text = f"{list_name} ({list_id[:8]}...)"
+            self.lists_listbox.insert(tk.END, display_text)
+        
+        # Select current list in sidebar if it exists
+        if self.current_list_id and self.current_list_id in list_ids:
+            current_index = list_ids.index(self.current_list_id)
+            self.lists_listbox.selection_set(current_index)
+        
+        # Update current list info
         if self.current_list_id:
             self.current_id_label.config(text=self.current_list_id)
-            self.list_name_entry.delete(0, tk.END)
-            self.list_name_entry.insert(0, self.lists[self.current_list_id]['name'])
+            self.list_name_label.config(text=self.lists[self.current_list_id]['name'])
         else:
             self.current_id_label.config(text="")
-            self.list_name_entry.delete(0, tk.END)
+            self.list_name_label.config(text="")
+        
         self.update_items_tree()
         self.clear_edit_fields()
 
@@ -429,7 +575,7 @@ class ShoppingListApp:
         if self.current_list_id:
             for item_id, item in self.lists[self.current_list_id]['items'].items():
                 self.items_tree.insert('', tk.END, iid=item_id, values=(
-                    item['name'], item['target_qty'], item['acquired_qty']
+                    item['name'], item['acquired_qty'], item['target_qty']
                 ))
 
 if __name__ == "__main__":
