@@ -2,6 +2,15 @@ import zmq
 import json
 import os
 import time
+import sys
+
+# garantir que podemos importar o pacote crdt a partir de src/
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SRC = os.path.abspath(os.path.join(_HERE, ".."))
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
+from crdt.shoppinglist import ShoppingListCRDT
 
 data_file_path = 'server_shopping_lists.json'
 
@@ -17,11 +26,33 @@ def save_data(data):
         json.dump(data, file, indent=4)
 
 def merge_list(data, list_id, remote_state):  
-    #case last list takes precedence (for now)
-    #here we would use crdt to merge changes
-    
-    data[list_id] = remote_state
-    return remote_state, True
+    """Merge a remote state of a list using the state-based CRDT.
+
+    - data: dictionary loaded from disk (map list_id -> state dict)
+    - remote_state: state sent by the client (state-based)
+
+    Returns (merged_state, has_changes)
+    """
+    # criar uma instância temporária da ShoppingListCRDT para efetuar o merge
+    server_replica_id = "server"
+    sl = ShoppingListCRDT(server_replica_id)
+
+    existing = data.get(list_id)
+    if existing:
+        # mesclar estado existente primeiro
+        sl.merge_state(existing)
+
+    # mesclar o estado remoto
+    sl.merge_state(remote_state or {})
+
+    merged = sl.get_state()
+
+    # decidir se houve alterações comparando com o estado existente
+    has_changes = (existing != merged)
+
+    # persistir o estado mesclado
+    data[list_id] = merged
+    return merged, has_changes
 
 
 def run_sync_server(pub_socket):
