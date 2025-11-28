@@ -165,6 +165,7 @@ if __name__ == "__main__":
     context = zmq.Context.instance(replica_count)
     
     threads.append(threading.Thread(target=run_central_server, args=(replica_count, context, ), daemon=True))
+    threads[0].start()
 
     for r in range(1, replica_count + 1):
         threads.append(threading.Thread(target=run_replica, args=(r, context, ), daemon=True))
