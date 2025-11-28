@@ -2,6 +2,7 @@ import zmq
 import json
 import os
 import time
+import threading
 
 data_file_path = 'server_shopping_lists.json'
 
@@ -25,7 +26,8 @@ def merge_list(data, list_id, remote_state):
 
 def run_sub_socket(replica, context):
     socket = context.socket(zmq.SUB)
-    socket.bind("tcp://*:5556")
+    socket.connect("tcp://localhost:5556")
+
     socket.setsockopt_string(zmq.SUBSCRIBE, f"{replica}")
     print("SUB server listening on port 5556")
     
@@ -33,7 +35,7 @@ def run_sub_socket(replica, context):
 
 def run_rep_sock(replica, context):
     socket = context.socket(zmq.REP)
-    sock_port = 5556 + replica
+    sock_port = 5557 + replica
     socket.bind(f"tcp://*:{sock_port}")
     return socket
 
@@ -62,8 +64,9 @@ def send_current_lists(request):
     }
     return response
 
-def run_replica(replica_num):
-    context = zmq.Context.instance()
+def run_replica(replica_num, context):
+    print(f"Running replica {replica_num}")
+    
     sub_socket = run_sub_socket(replica_num, context)
     rep_socket = run_rep_sock(replica_num, context)
     
@@ -71,37 +74,110 @@ def run_replica(replica_num):
     poller.register(sub_socket, zmq.POLLIN)
     poller.register(rep_socket, zmq.POLLIN)
     
-    running = True
+    global running
     
     data = load_data()
     
-    
-    try:
-        while running:
-            events = dict(poller.poll(timeout=1000))
+    while running:
+        events = dict(poller.poll(timeout=1000))
             
-            if sub_socket in events:
-                msg = sub_socket.recv_string()
-                data = merge_data(msg, data)
+        if sub_socket in events:
+            msg = sub_socket.recv_string()
+            data = merge_data(msg, data)
                 
-            if sub_socket in events:
-                request = rep_socket.recv_string()
-                response = send_current_lists(request)
-                rep_socket.send_string(json.dumps(response))
-    
-    except KeyboardInterrupt:
-        print("Shutting down...")
-        running = False
+        if rep_socket in events:
+            request = rep_socket.recv_string()
+            response = send_current_lists(request)
+            rep_socket.send_string(json.dumps(response))  
+            
+def hash_func(num_replicas, name):
+    return (sum(bytearray(name)) % num_replicas) + 1
 
-        # Cleanup
-        sub_socket.close()
-        rep_socket.close()
-        context.term()
-        print("Stopped.")    
+def get_replica_req(replica, context):
+    socket = context.socket(zmq.REQ)
+    sock_port = 5557 + replica
+    socket.connect(f"tcp://localhost:{sock_port}")
+    return socket
+
+#adds hash and reroutes to corresponding replca
+#further improvement would be sendng to highest preference available replica
+def replica_push(message, socket, num_replicas):
+    request = json.loads(message)  
+    lst = message.get("list", "none")
+    
+    name = request["name"]
+    
+    message["hash"] = hash_func(name, num_replicas)
+    
+    socket.send_string(json.dumps(message))
+    
+def replica_get(message, context, num_replicas):
+    request = json.loads(message)
+    lists_by_hash = {}
+    to_ret = []
+    
+    for name in request.get('subscribed_lists', []):
+        h = hash_func(name, num_replicas)
+        lists_by_hash.setdefault(h, []).append(name)
+        
+    for (key, names) in lists_by_hash:
+        socket = get_replica_req(key, context)
+        
+        socket.send_string(json.dumps({"subscribed_lists" : names}))
+        response = socket.recv_string()
+        
+        to_ret += response.get('subscribed_lists', [])
+     
+    return to_ret
+        
+#central server deals with hashing and routing of requests to appropriate thread
+def run_central_server(num_replicas):
+    pub_socket = context.socket(zmq.PUB)
+    pub_socket.bind("tcp://*:5556")
+    
+    rep_socket = run_rep_sock(0, context)
+    
+    poller = zmq.Poller()
+    poller.register(rep_socket, zmq.POLLIN)
+    
+    while running:
+        events = dict(poller.poll(timeout=1000))
+            
+        if rep_socket in events:
+            message = rep_socket.recv_string()
+            method = message.get('method', "none") #either push or get
+            
+            if method == "none":
+                continue
+            elif method == "push":
+                replica_push(message, pub_socket, num_replicas)
+            elif method == "get":
+                lists = replica_get(message, context, num_replicas)
+                rep_socket.send_string(json.dumps({"lists" : lists}))
 
 if __name__ == "__main__":
     print("Shopping List Server\n")
 
-    pub_socket = run_replica(1)
+    threads = []
+    running = True
+    replica_count = 6
+    
+    context = zmq.Context.instance(replica_count)
+    
+    threads.append(threading.Thread(target=run_central_server, args=(replica_count, context, ), daemon=True))
 
+    for r in range(1, replica_count + 1):
+        threads.append(threading.Thread(target=run_replica, args=(r, context, ), daemon=True))
+        threads[r].start()
+        
+    try:
+        while True:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("Stopping all threads...")
+        running = False
+        
+    for t in threads:
+        t.join()
+        
     zmq.Context.instance().term()
