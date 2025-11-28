@@ -9,15 +9,15 @@
                 "id": "d6217cbb-b286-4cc0-9a92-73835b561652",
                 "name": "New Item",
                 "target": {
-                    "P": [5],
+                    "P": {},
                     "N": {}
                 },
                 "acquired": {
-                    "P": [2],
+                    "P": {},
                     "N": {}
                 },
-                "target_qty": 5,
-                "acquired_qty": 2
+                "target_qty": 0,
+                "acquired_qty": 0
             }
         }
     },

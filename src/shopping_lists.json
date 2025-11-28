@@ -215,5 +215,17 @@
                 "acquired_qty": 0
             }
         }
+    },
+    "893b6a06-7eb9-4dcc-ade2-cf3a788f7e4e": {
+        "name": "New List",
+        "name_timestamp": 1764336957.9046292,
+        "items": {
+            "76a56dfe-231f-478b-9c2c-4f8858d024a0": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1764336959.6116924
+            }
+        }
     }
 }
