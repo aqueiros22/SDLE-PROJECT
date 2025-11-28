@@ -8,9 +8,7 @@ from .pncounter import PNCounter
 # - acquired: quantidade adquirida (contador de incrementos)
 class ItemCRDT:
     def __init__(self, item_id, name, replica_id):
-        # identificador único do item
-        self.id = item_id
-        # nome do item
+       
         self.name = name
         # contador para a quantidade alvo (PNCounter por réplica)
         self.target = PNCounter(replica_id)
@@ -45,7 +43,6 @@ class ItemCRDT:
     def to_dict(self):
         # representação simples para inspeção/serialização
         return {
-            "id": self.id,
             "name": self.name,
             "target": self.target.value(),
             "acquired": self.acquired.value(),
@@ -57,7 +54,6 @@ class ItemCRDT:
     def get_state(self):
         # devolve estado serializável do ItemCRDT
         return {
-            "id": self.id,
             "name": self.name,
             "target": self.target.get_state(),
             "acquired": self.acquired.get_state(),
