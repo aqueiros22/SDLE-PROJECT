@@ -52,6 +52,7 @@ def merge_data(message, data, replica_num):
     return data
 
 def send_current_lists(request, replica_num):
+    request = json.loads(request)
     subscribed = request.get('subscribed_lists', [])
     
     all_lists = load_data(replica_num) #se calhar passar só a variável data
@@ -117,20 +118,23 @@ def replica_push(message, socket, num_replicas):
     socket.send_string(f"{hash_func(id_, num_replicas)} " + json.dumps(message))
     
 def replica_get(message, context, num_replicas):
-    request = json.loads(message)
     lists_by_hash = {}
     to_ret = []
     
-    for name in request.get('subscribed_lists', []):
+    for name in message.get('subscribed_lists', []):
         h = hash_func(name, num_replicas)
         lists_by_hash.setdefault(h, []).append(name)
         
-    for (key, names) in lists_by_hash:
+    print(lists_by_hash)
+        
+    for key, names in lists_by_hash.items():
         socket = get_replica_req(key, context)
         
         socket.send_string(json.dumps({"subscribed_lists" : names}))
         response = socket.recv_string()
         
+        response = json.loads(response)
+
         to_ret += response.get('lists', [])
      
     return to_ret
