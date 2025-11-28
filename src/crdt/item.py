@@ -1,9 +1,9 @@
 import uuid
-from pncounter import PNCounter
+from .pncounter import PNCounter
 
 # ItemCRDT: representa um item da lista usando dois PNCounters
 # - id: identificador único do item
-# - name: nome do item (editável futuramente com LWW)
+# - name: nome do item
 # - target: quantidade desejada (contador de incrementos)
 # - acquired: quantidade adquirida (contador de incrementos)
 class ItemCRDT:
@@ -49,6 +49,8 @@ class ItemCRDT:
             "name": self.name,
             "target": self.target.value(),
             "acquired": self.acquired.value(),
+            "target_qty": self.target.value(),
+            "acquired_qty": self.acquired.value(),
             "done": self.is_done()  # apenas informação para UI
         }
 
@@ -59,6 +61,8 @@ class ItemCRDT:
             "name": self.name,
             "target": self.target.get_state(),
             "acquired": self.acquired.get_state(),
+            "target_qty": self.target.value(),
+            "acquired_qty": self.acquired.value(),
         }
 
     def merge_state(self, state):

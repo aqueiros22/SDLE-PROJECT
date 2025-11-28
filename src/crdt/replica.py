@@ -1,4 +1,4 @@
-from shoppinglist import ShoppingListCRDT
+from .shoppinglist import ShoppingListCRDT
 
 # Replica: wrapper simples que contém uma lista CRDT e métodos para enviar/receber deltas
 class Replica:

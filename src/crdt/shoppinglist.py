@@ -1,6 +1,6 @@
 import uuid
-from orset import ORSet
-from item import ItemCRDT
+from .orset import ORSet
+from .item import ItemCRDT
 
 # ShoppingListCRDT: lista de compras como CRDT composta
 # - usa um OR-Set para gerir IDs dos itens (adicionar/remover)

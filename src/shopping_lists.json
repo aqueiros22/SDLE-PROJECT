@@ -1,0 +1,219 @@
+{
+    "96fe2c09-c0a4-49f4-a96c-a3bbb150e143": {
+        "name": "New List",
+        "name_timestamp": 1764330940.4070396,
+        "items": {
+            "d6217cbb-b286-4cc0-9a92-73835b561652": {
+                "id": "d6217cbb-b286-4cc0-9a92-73835b561652",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0,
+                "timestamp": 1764331345.1879926
+            }
+        }
+    },
+    "b45cdbd6-babf-42e8-ba9b-42625ac9bb8a": {
+        "name": "Ferro",
+        "name_timestamp": 1764331278.9941022,
+        "items": {
+            "915704e2-e879-4ce0-af58-006191ff42af": {
+                "id": "915704e2-e879-4ce0-af58-006191ff42af",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0,
+                "timestamp": 1764331345.1879926
+            },
+            "66acd433-b51c-4ee0-8ab6-6b54fca870ae": {
+                "id": "66acd433-b51c-4ee0-8ab6-6b54fca870ae",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0,
+                "timestamp": 1764331345.1879926
+            }
+        }
+    },
+    "27bcf3ad-cb43-4b41-98ad-c8dc37b04ed9": {
+        "name": "New List",
+        "name_timestamp": 1764331342.4364066,
+        "items": {
+            "6e1f451a-47e8-4e39-a9b1-b1440e9c263d": {
+                "id": "6e1f451a-47e8-4e39-a9b1-b1440e9c263d",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "a225915b-148c-42f5-a2f2-ccebf17390fa": {
+                "id": "a225915b-148c-42f5-a2f2-ccebf17390fa",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "0d2a9a7a-3038-4f8d-aaf4-6a4eae561075": {
+                "id": "0d2a9a7a-3038-4f8d-aaf4-6a4eae561075",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "086b67aa-d2ee-4b30-ac06-26308e93d23f": {
+                "id": "086b67aa-d2ee-4b30-ac06-26308e93d23f",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "0f69fae3-2cb8-48c0-be3b-5eeed0b20d83": {
+                "id": "0f69fae3-2cb8-48c0-be3b-5eeed0b20d83",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "facbd1e1-6cf6-4301-bb45-84be490010ea": {
+                "id": "facbd1e1-6cf6-4301-bb45-84be490010ea",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "e1c223f6-8863-4fb5-a3f3-68b75bb37b07": {
+                "id": "e1c223f6-8863-4fb5-a3f3-68b75bb37b07",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "0ec3e3a9-66e8-41de-ac83-d681c7e367a9": {
+                "id": "0ec3e3a9-66e8-41de-ac83-d681c7e367a9",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "25ed3a4d-d48a-4af6-9284-9e59e41e1c7d": {
+                "id": "25ed3a4d-d48a-4af6-9284-9e59e41e1c7d",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "fdd4b589-f98e-4592-8554-57d8a285851e": {
+                "id": "fdd4b589-f98e-4592-8554-57d8a285851e",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            },
+            "3a039f31-5547-4636-a8ce-dd64266b6537": {
+                "id": "3a039f31-5547-4636-a8ce-dd64266b6537",
+                "name": "New Item",
+                "target": {
+                    "P": {},
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 0,
+                "acquired_qty": 0
+            }
+        }
+    }
+}
