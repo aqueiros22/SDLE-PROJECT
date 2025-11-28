@@ -40,13 +40,14 @@ def run_rep_sock(replica, context):
     return socket
 
 def merge_data(message, data):
-    for lst in message.get('lists', []):
-        list_id = lst['id']
-        remote_state = lst['state']
-        merged_state, has_changes = merge_list(data, list_id, remote_state)
+    request = json.loads(message).get("list", "none")
+    
+    list_id = request['id']
+    remote_state = request['state']
+    merged_state, has_changes = merge_list(data, list_id, remote_state)
             
-        if has_changes:
-            save_data(data)
+    if has_changes:
+        save_data(data)
     
     return data
 
@@ -83,15 +84,20 @@ def run_replica(replica_num, context):
             
         if sub_socket in events:
             msg = sub_socket.recv_string()
-            data = merge_data(msg, data)
+            _, payload = msg.split(" ", 1)
+            
+            print(payload)
+            
+            data = merge_data(payload, data)
                 
         if rep_socket in events:
             request = rep_socket.recv_string()
             response = send_current_lists(request)
             rep_socket.send_string(json.dumps(response))  
+        
             
-def hash_func(num_replicas, name):
-    return (sum(bytearray(name)) % num_replicas) + 1
+def hash_func(id, num_replicas):
+    return (sum(ord(c) for c in id) % num_replicas) + 1
 
 def get_replica_req(replica, context):
     socket = context.socket(zmq.REQ)
@@ -102,14 +108,13 @@ def get_replica_req(replica, context):
 #adds hash and reroutes to corresponding replca
 #further improvement would be sendng to highest preference available replica
 def replica_push(message, socket, num_replicas):
-    request = json.loads(message)  
-    lst = message.get("list", "none")
+    request = message.get("list", "none")  
     
-    name = request["name"]
+    print(request)
     
-    message["hash"] = hash_func(name, num_replicas)
+    id_ = request["id"]
     
-    socket.send_string(json.dumps(message))
+    socket.send_string(f"{hash_func(id_, num_replicas)} " + json.dumps(message))
     
 def replica_get(message, context, num_replicas):
     request = json.loads(message)
@@ -126,12 +131,12 @@ def replica_get(message, context, num_replicas):
         socket.send_string(json.dumps({"subscribed_lists" : names}))
         response = socket.recv_string()
         
-        to_ret += response.get('subscribed_lists', [])
+        to_ret += response.get('lists', [])
      
     return to_ret
         
 #central server deals with hashing and routing of requests to appropriate thread
-def run_central_server(num_replicas):
+def run_central_server(num_replicas, context):
     pub_socket = context.socket(zmq.PUB)
     pub_socket.bind("tcp://*:5556")
     
@@ -145,15 +150,21 @@ def run_central_server(num_replicas):
             
         if rep_socket in events:
             message = rep_socket.recv_string()
+            message = json.loads(message)
             method = message.get('method', "none") #either push or get
+            
+            print(f"received req, method:{method}")
             
             if method == "none":
                 continue
             elif method == "push":
                 replica_push(message, pub_socket, num_replicas)
+                rep_socket.send_string(json.dumps({"status": "ok"}))
             elif method == "get":
                 lists = replica_get(message, context, num_replicas)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
+
+        print("alive central")
 
 if __name__ == "__main__":
     print("Shopping List Server\n")
@@ -162,7 +173,7 @@ if __name__ == "__main__":
     running = True
     replica_count = 6
     
-    context = zmq.Context.instance(replica_count)
+    context = zmq.Context.instance()
     
     threads.append(threading.Thread(target=run_central_server, args=(replica_count, context, ), daemon=True))
     threads[0].start()
