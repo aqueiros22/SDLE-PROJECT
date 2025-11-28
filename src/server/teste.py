@@ -34,13 +34,13 @@ def build_message(lists, subscribed_lists):
 def main():
     # Example stored lists data
     lists = {
-        "362895fc-3cba-48f6-b5a1-409adee2e2fa": {
+        "362895fc-3cba-48f6-b5a1-40helloe2e3fa": {
             "name": "New List",
             "name_timestamp": 1764330800.0105674,
             "items": {
                 "63ba358a-b401-4063-aed7-422013d1df65": {
                     "name": "New Item",
-                    "target_qty": 5,
+                    "target_qty": 3,
                     "acquired_qty": 0,
                     "timestamp": 1764330815.8222432
                 }
@@ -52,7 +52,9 @@ def main():
 
     # Build outgoing message
     request_message = build_message(lists, subscribed_lists)
-
+    
+    #request_message = {"method" : "get", "subscribed_lists" : subscribed_lists}
+    
     # ZMQ REQ socket
     context = zmq.Context()
     socket = context.socket(zmq.REQ)
@@ -60,6 +62,10 @@ def main():
 
     # Send JSON
     socket.send_string(json.dumps(request_message))
+    
+    reply = socket.recv_string()
+    
+    print(reply)
 
 
 if __name__ == "__main__":

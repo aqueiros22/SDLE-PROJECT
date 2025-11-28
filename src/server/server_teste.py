@@ -168,8 +168,6 @@ def run_central_server(num_replicas, context):
                 lists = replica_get(message, context, num_replicas)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
 
-        print("alive central")
-
 if __name__ == "__main__":
     print("Shopping List Server\n")
 

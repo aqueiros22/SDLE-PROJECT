@@ -1,0 +1,14 @@
+{
+    "362895fc-3cba-48f6-b5a1-409adee2e3fa": {
+        "name": "New List",
+        "name_timestamp": 1764330800.0105674,
+        "items": {
+            "63ba358a-b401-4063-aed7-422013d1df65": {
+                "name": "New Item",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1764330815.8222432
+            }
+        }
+    }
+}
