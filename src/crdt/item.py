@@ -19,19 +19,19 @@ class ItemCRDT:
         return self.acquired.value() >= self.target.value()
 
     def increment_target(self, amount=1):
-        """Incrementa o target pelo valor dado."""
+        # Incrementa o target pelo valor dado. 
         self.target.increment(amount)
 
     def decrement_target(self, amount=1):
-        """Decrementa o target pelo valor dado."""
+        # Decrementa o target pelo valor dado.
         self.target.decrement(amount)
 
     def increment_acquired(self, amount=1):
-        """Incrementa o acquired pelo valor dado."""
+        # Incrementa o acquired pelo valor dado.
         self.acquired.increment(amount)
 
     def decrement_acquired(self, amount=1):
-        """Decrementa o acquired pelo valor dado."""
+        # Decrementa o acquired pelo valor dado.
         self.acquired.decrement(amount)
 
     def set_target(self, delta):

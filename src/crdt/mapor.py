@@ -12,33 +12,31 @@ class MapOR:
         self.removes = {}
 
     def add(self, name, instance_id=None):
-        """Adiciona uma instância para o nome. Se instance_id for None, gera um novo UUID.
-        Retorna o instance_id usado.
-        """
+        # Adiciona uma instância para o nome. Se instance_id for None, gera um novo UUID.
+        # Retorna o instance_id usado.
         if instance_id is None:
             instance_id = uuid.uuid4().hex
         self.adds.setdefault(name, set()).add(instance_id)
         return instance_id
 
     def remove(self, name):
-        """Marca todas as instâncias conhecidas do `name` como removidas (tombstone).
-        """
+        # Marca todas as instâncias conhecidas do `name` como removidas (tombstone).
         tags = self.adds.get(name, set())
         if tags:
             self.removes.setdefault(name, set()).update(tags)
 
     def remove_instance(self, name, instance_id):
-        """Marca uma instância específica como removida."""
+        # Marca uma instância específica como removida.
         self.removes.setdefault(name, set()).add(instance_id)
 
     def instance_ids(self, name):
-        """Retorna o conjunto de instance_ids presentes para um dado nome (adds \ removes)."""
+        # Retorna o conjunto de instance_ids presentes para um dado nome (adds \ removes).
         adds = set(self.adds.get(name, set()))
         removes = set(self.removes.get(name, set()))
         return adds - removes
 
     def keys(self):
-        """Nomes que têm pelo menos uma instância presente."""
+        # Nomes que têm pelo menos uma instância presente.
         return [n for n in self.adds.keys() if self.instance_ids(n)]
 
     def value(self):

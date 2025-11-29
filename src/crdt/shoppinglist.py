@@ -13,7 +13,7 @@ class ShoppingListCRDT:
         self.items = {}
 
     def add_item(self, name):
-        """Adiciona um item à lista. Retorna o instance_id gerado."""
+        # Adiciona um item à lista. Retorna o instance_id gerado.
         if not name:
             return None
         # gerar instance_id local
@@ -24,7 +24,7 @@ class ShoppingListCRDT:
         return instance_id
 
     def remove_item(self, name):
-        """Remove todas as instâncias de um item pelo nome."""
+        # Remove todas as instâncias de um item pelo nome.
         if not name:
             return
         self.set.remove(name)
@@ -32,7 +32,7 @@ class ShoppingListCRDT:
         # Os items ficam como "tombstones" e visible_items() filtra-os
 
     def increment_target(self, name, amount=1):
-        """Incrementa o target de todas as instâncias visíveis de um item."""
+        # Incrementa o target de todas as instâncias visíveis de um item.
         ids = self.set.instance_ids(name)
         for iid in ids:
             if iid in self.items:
@@ -40,7 +40,7 @@ class ShoppingListCRDT:
                 return  # incrementa apenas na primeira instância
         
     def decrement_target(self, name, amount=1):
-        """Decrementa o target de todas as instâncias visíveis de um item."""
+        # Decrementa o target de todas as instâncias visíveis de um item.
         ids = self.set.instance_ids(name)
         for iid in ids:
             if iid in self.items:
@@ -48,7 +48,7 @@ class ShoppingListCRDT:
                 return
 
     def increment_acquired(self, name, amount=1):
-        """Incrementa o acquired de todas as instâncias visíveis de um item."""
+        # Incrementa o acquired de todas as instâncias visíveis de um item.
         ids = self.set.instance_ids(name)
         for iid in ids:
             if iid in self.items:
@@ -56,7 +56,7 @@ class ShoppingListCRDT:
                 return
 
     def decrement_acquired(self, name, amount=1):
-        """Decrementa o acquired de todas as instâncias visíveis de um item."""
+        # Decrementa o acquired de todas as instâncias visíveis de um item.
         ids = self.set.instance_ids(name)
         for iid in ids:
             if iid in self.items:
@@ -64,12 +64,12 @@ class ShoppingListCRDT:
                 return
 
     def get_state(self):
-        """Devolve o estado completo para sincronização."""
+        # Devolve o estado completo para sincronização.
         items_state = {iid: it.get_state() for iid, it in self.items.items()}
         return {"MapOR": self.set.get_state(), "items": items_state}
 
     def merge_state(self, state):
-        """Mescla estado vindo de outra réplica (state-based)."""
+        # Mescla estado vindo de outra réplica (state-based).
         if not isinstance(state, dict):
             return
         mapor = state.get("MapOR", {}) or {}
@@ -88,7 +88,7 @@ class ShoppingListCRDT:
             self.items[iid].merge_state(ist)
 
     def visible_items(self):
-        """Devolve lista agregada por nome: soma counters de instâncias com o mesmo nome."""
+        # Devolve lista agregada por nome: soma counters de instâncias com o mesmo nome.
         result = []
         names = set(self.set.value())
         
@@ -112,7 +112,7 @@ class ShoppingListCRDT:
         return result
 
     def get_item(self, name):
-        """Devolve o estado agregado de um item pelo nome."""
+        # Devolve o estado agregado de um item pelo nome.
         if name not in self.set.value():
             return None
         
