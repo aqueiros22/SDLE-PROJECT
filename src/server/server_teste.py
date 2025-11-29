@@ -148,7 +148,10 @@ def run_central_server(num_replicas, stop_event):
     
     poller = zmq.Poller()
     poller.register(rep_socket, zmq.POLLIN)
-    
+
+    current_replicas = set(range(1, num_replicas + 1))  #preciso mudar qnd para de haver replicas fixas
+    next_replica_num = num_replicas + 1
+
     while not stop_event.is_set():
         events = dict(poller.poll(timeout=1000))
             
@@ -167,6 +170,12 @@ def run_central_server(num_replicas, stop_event):
             elif method == "get":
                 lists = replica_get(message, context, num_replicas)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
+            elif method == "connect":
+                replica_num = next_replica_num
+                next_replica_num += 1
+                current_replicas.add(replica_num)
+                replica_num_response = {"replica_number": replica_num}
+                rep_socket.send_string(json.dumps(replica_num_response))
 
         print("alive central")
 
