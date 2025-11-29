@@ -2,7 +2,7 @@ import zmq
 import json
 import os
 import time
-import threading
+import multiprocessing as mp
 
 data_file_path = 'server_shopping_lists'
 
@@ -66,7 +66,8 @@ def send_current_lists(request, replica_num):
     }
     return response
 
-def run_replica(replica_num, context):
+def run_replica(replica_num, stop_event_replica):
+    context = zmq.Context()
     print(f"Running replica {replica_num}")
     
     sub_socket = run_sub_socket(replica_num, context)
@@ -76,11 +77,9 @@ def run_replica(replica_num, context):
     poller.register(sub_socket, zmq.POLLIN)
     poller.register(rep_socket, zmq.POLLIN)
     
-    global running
-    
     data = load_data(replica_num)
     
-    while running:
+    while not stop_event_replica.is_set():
         events = dict(poller.poll(timeout=1000))
             
         if sub_socket in events:
@@ -140,7 +139,8 @@ def replica_get(message, context, num_replicas):
     return to_ret
         
 #central server deals with hashing and routing of requests to appropriate thread
-def run_central_server(num_replicas, context):
+def run_central_server(num_replicas, stop_event):
+    context = zmq.Context()
     pub_socket = context.socket(zmq.PUB)
     pub_socket.bind("tcp://*:5556")
     
@@ -149,7 +149,7 @@ def run_central_server(num_replicas, context):
     poller = zmq.Poller()
     poller.register(rep_socket, zmq.POLLIN)
     
-    while running:
+    while not stop_event.is_set():
         events = dict(poller.poll(timeout=1000))
             
         if rep_socket in events:
@@ -171,29 +171,36 @@ def run_central_server(num_replicas, context):
         print("alive central")
 
 if __name__ == "__main__":
+    mp.set_start_method('spawn', force=True)
+
     print("Shopping List Server\n")
 
-    threads = []
-    running = True
+    processes = []
+    stop_event = mp.Event()
     replica_count = 6
+
+    stop_events = []
+    stop_events.append(stop_event)
     
-    context = zmq.Context.instance()
-    
-    threads.append(threading.Thread(target=run_central_server, args=(replica_count, context, ), daemon=True))
-    threads[0].start()
+    processes.append(mp.Process(target=run_central_server, args=(replica_count, stop_event), daemon=True))
+    processes[0].start()
 
     for r in range(1, replica_count + 1):
-        threads.append(threading.Thread(target=run_replica, args=(r, context, ), daemon=True))
-        threads[r].start()
+        stop_event_replicas = mp.Event()
+        stop_events.append(stop_event_replicas)
+        processes.append(mp.Process(target=run_replica, args=(r, stop_event_replicas), daemon=True))
+        processes[r].start()
         
     try:
         while True:
             time.sleep(1)
     except KeyboardInterrupt:
-        print("Stopping all threads...")
-        running = False
+        print("Stopping all Replicas...")
+        for stop_event in stop_events:
+            print(f"stop event: {stop_event}")
+            stop_event.set()
         
-    for t in threads:
-        t.join()
-        
-    zmq.Context.instance().term()
+    for p in processes:
+        p.join()
+        if p.is_alive():
+            p.terminate()
