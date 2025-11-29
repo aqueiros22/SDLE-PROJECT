@@ -2,6 +2,7 @@ import zmq
 import json
 import time
 import sys
+import threading
 
 data_file_path = 'server_shopping_lists'
 
@@ -110,10 +111,34 @@ def get_replica_number():
 
     return replica_num
 
+#uses PUSH and PULL approach
+def run_ping_socket(context):
+    socket = context.socket(zmq.PUSH)
+    socket.connect("tcp://localhost:6000")
+    print("PING socket listening on port 6000")
+    return socket
+
+
+def start_ping(replica_num, context, ping_interval=1):
+    ping_socket = run_ping_socket(context)
+    
+    def ping_loop():
+        while True:
+            ping_message = {
+                'replica_number': replica_num,
+                'timestamp': time.time()
+            }
+            ping_socket.send_string(json.dumps(ping_message))
+            time.sleep(ping_interval)
+            print(f"Sent ping from replica {replica_num}")
+
+    ping_thread = threading.Thread(target=ping_loop, daemon=True)
+    ping_thread.start()
 
 if __name__ == "__main__":
     replica_num = get_replica_number()
     
     context = zmq.Context()
+    start_ping(replica_num, context, 1)
     run_replica(replica_num, context)
 

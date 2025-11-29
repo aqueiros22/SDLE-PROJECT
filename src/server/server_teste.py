@@ -39,6 +39,12 @@ def run_rep_sock(replica, context):
     socket.bind(f"tcp://*:{sock_port}")
     return socket
 
+def run_ping_socket(context):
+    socket = context.socket(zmq.PULL)
+    socket.bind("tcp://*:6000")
+    print("PING socket listening on port 6000")
+    return socket
+
 def merge_data(message, data, replica_num):
     request = json.loads(message).get("list", "none")
     
@@ -145,15 +151,22 @@ def run_central_server(num_replicas, stop_event):
     pub_socket.bind("tcp://*:5556")
     
     rep_socket = run_rep_sock(0, context)
+
+    ping_socket = run_ping_socket(context)
     
     poller = zmq.Poller()
     poller.register(rep_socket, zmq.POLLIN)
+    poller.register(ping_socket, zmq.POLLIN)
 
     current_replicas = set(range(1, num_replicas + 1))  #preciso mudar qnd para de haver replicas fixas
     next_replica_num = num_replicas + 1
 
     while not stop_event.is_set():
         events = dict(poller.poll(timeout=1000))
+
+        if ping_socket in events:
+            ping_message = ping_socket.recv_string()
+            print(f"Received ping: {ping_message}")
             
         if rep_socket in events:
             message = rep_socket.recv_string()
