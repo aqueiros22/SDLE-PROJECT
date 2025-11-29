@@ -161,11 +161,21 @@ def run_central_server(num_replicas, stop_event):
     current_replicas = set(range(1, num_replicas + 1))  #preciso mudar qnd para de haver replicas fixas
     next_replica_num = num_replicas + 1
 
+    re_usable_replica_nums = []
+
+    ping_dict = {}
+
     while not stop_event.is_set():
         events = dict(poller.poll(timeout=1000))
 
         if ping_socket in events:
             ping_message = ping_socket.recv_string()
+            ping = json.loads(ping_message)
+
+            replica_num = ping['replica_number']
+            timestamp = ping['timestamp']
+            ping_dict[replica_num] = timestamp
+
             print(f"Received ping: {ping_message}")
             
         if rep_socket in events:
@@ -184,11 +194,27 @@ def run_central_server(num_replicas, stop_event):
                 lists = replica_get(message, context, num_replicas)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
             elif method == "connect":
-                replica_num = next_replica_num
-                next_replica_num += 1
+                if re_usable_replica_nums:
+                    replica_num = re_usable_replica_nums.pop(0)
+                else:
+                    replica_num = next_replica_num
+                    next_replica_num += 1
                 current_replicas.add(replica_num)
                 replica_num_response = {"replica_number": replica_num}
                 rep_socket.send_string(json.dumps(replica_num_response))
+
+        current_time = time.time()
+        dead_replicas = []
+
+        for replica, timestamp in ping_dict.items():
+            if current_time - timestamp > 3:
+                dead_replicas.append(replica)
+        
+        for dead_replica in dead_replicas:
+            print(f"Replica {dead_replica} is considered dead.")
+            current_replicas.discard(dead_replica)
+            del ping_dict[dead_replica]
+            re_usable_replica_nums.append(dead_replica)
 
         print("alive central")
 
