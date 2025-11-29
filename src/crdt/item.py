@@ -2,12 +2,11 @@ import uuid
 from .pncounter import PNCounter
 
 # ItemCRDT: representa um item da lista usando dois PNCounters
-# - id: identificador único do item
 # - name: nome do item
 # - target: quantidade desejada (contador de incrementos)
 # - acquired: quantidade adquirida (contador de incrementos)
 class ItemCRDT:
-    def __init__(self, item_id, name, replica_id):
+    def __init__(self, name, replica_id):
        
         self.name = name
         # contador para a quantidade alvo (PNCounter por réplica)
@@ -18,6 +17,22 @@ class ItemCRDT:
     def is_done(self):
         # devolve True se a quantidade adquirida >= target
         return self.acquired.value() >= self.target.value()
+
+    def increment_target(self, amount=1):
+        """Incrementa o target pelo valor dado."""
+        self.target.increment(amount)
+
+    def decrement_target(self, amount=1):
+        """Decrementa o target pelo valor dado."""
+        self.target.decrement(amount)
+
+    def increment_acquired(self, amount=1):
+        """Incrementa o acquired pelo valor dado."""
+        self.acquired.increment(amount)
+
+    def decrement_acquired(self, amount=1):
+        """Decrementa o acquired pelo valor dado."""
+        self.acquired.decrement(amount)
 
     def set_target(self, delta):
         # compatibilidade: aceita um delta-state ou número
