@@ -18,8 +18,8 @@ def run_ping_socket(context):
     print("PING socket listening on port 5555")
     return socket
             
-def hash_func(id, num_nodes):
-    return (sum(ord(c) for c in id) % num_nodes) + 1
+def hash_func(id, current_nodes):
+    return list(current_nodes)[(sum(ord(c) for c in id) % len(current_nodes))]
 
 def get_node_req(node, context):
     socket = context.socket(zmq.REQ)
@@ -29,21 +29,21 @@ def get_node_req(node, context):
 
 #adds hash and reroutes to corresponding node
 #further improvement would be sendng to highest preference available node
-def node_push(message, socket, num_nodes):
+def node_push(message, socket, current_nodes):
     request = message.get("list", "none")  
     
     print(request)
     
     id_ = request["id"]
     
-    socket.send_string(f"{hash_func(id_, num_nodes)} " + json.dumps(message))
+    socket.send_string(f"{hash_func(id_, current_nodes)} " + json.dumps(message))
     
-def node_get(message, context, num_nodes):
+def node_get(message, context, current_nodes):
     lists_by_hash = {}
     to_ret = []
     
     for name in message.get('subscribed_lists', []):
-        h = hash_func(name, num_nodes)
+        h = hash_func(name, current_nodes)
         lists_by_hash.setdefault(h, []).append(name)
         
     print(lists_by_hash)
@@ -61,7 +61,7 @@ def node_get(message, context, num_nodes):
     return to_ret
         
 #central server deals with hashing and routing of requests to appropriate thread
-def run_central_server(num_nodes, stop_event):
+def run_central_server(stop_event):
     context = zmq.Context()
     pub_socket = context.socket(zmq.PUB)
     pub_socket.bind("tcp://*:5556")
@@ -104,10 +104,10 @@ def run_central_server(num_nodes, stop_event):
             if method == "none":
                 continue
             elif method == "push":
-                node_push(message, pub_socket, num_nodes)
+                node_push(message, pub_socket, current_nodes)
                 rep_socket.send_string(json.dumps({"status": "ok"}))
             elif method == "get":
-                lists = node_get(message, context, num_nodes)
+                lists = node_get(message, context, current_nodes)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
             elif method == "connect":
                 if re_usable_node_nums:
@@ -140,7 +140,7 @@ if __name__ == "__main__":
     processes = []
     stop_event = mp.Event()
     
-    run_central_server(6, stop_event)
+    run_central_server(stop_event)
     processes[0].start()
             
     try:
