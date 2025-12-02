@@ -2,26 +2,51 @@ import zmq
 import json
 import time
 import sys
+import os
 import threading
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SRC = os.path.abspath(os.path.join(_HERE, ".."))
+if _SRC not in sys.path:
+    sys.path.insert(0, _SRC)
+
+from crdt.shoppinglist import ShoppingListCRDT
 
 data_file_path = 'server_shopping_lists'
 
 def load_data(node_num):
     try:
         with open(f"{data_file_path}{node_num}.json", 'r') as f:
-            return json.load(f) or {}
+            lists = {}
+            
+            for id, lst in json.load(f).items():
+                lists[id] = ShoppingListCRDT(node_num).from_server_json(lst,  node_num)
+                
+            print(f"current lists: {lists}")
+
+            return lists
     except (FileNotFoundError, ValueError):
         return {}
 
 def save_data(data, node_num):
     with open(f"{data_file_path}{node_num}.json", 'w') as file:
-        json.dump(data, file, indent=4) 
+        to_write = {}
+        
+        for id, lst in data.items():
+            to_write[id] = lst.to_server_json()
+            
+        json.dump(to_write, file, indent=4) 
 
-def merge_list(data, list_id, remote_state):  
+def merge_list(data, list_id, remote_state, node_num):  
     #case last list takes precedence (for now)
     #here we would use crdt to merge changes
+    remote_crdt = ShoppingListCRDT(node_num).from_server_json(remote_state,  node_num)
     
-    data[list_id] = remote_state
+    if(list_id in data):
+        data[list_id].merge_state(remote_crdt.get_state())
+    else:
+        data[list_id] = remote_crdt
+        
     return remote_state, True
 
 def merge_data(message, data, node_num):
@@ -29,7 +54,7 @@ def merge_data(message, data, node_num):
     
     list_id = request['id']
     remote_state = request['state']
-    merged_state, has_changes = merge_list(data, list_id, remote_state)
+    merged_state, has_changes = merge_list(data, list_id, remote_state, node_num)
             
     if has_changes:
         save_data(data, node_num)
@@ -52,15 +77,14 @@ def run_rep_sock(node, context):
     print(f"REP server listening on port {sock_port}")
     return socket
 
-def send_current_lists(request, node_num):
+def send_current_lists(data ,request):
     request = json.loads(request)
     subscribed = request.get('subscribed_lists', [])
     
-    all_lists = load_data(node_num) #se calhar passar só a variável data
     response = {
         'lists': [
-            {'id': list_id, 'state': state}
-            for list_id, state in all_lists.items()
+            {'id': list_id, 'state': state.to_server_json()}
+            for list_id, state in data.items()
             if list_id in subscribed
         ],
         'timestamp': time.time()
@@ -92,7 +116,7 @@ def run_node(node_num, context):
                 
         if rep_socket in events:
             request = rep_socket.recv_string()
-            response = send_current_lists(request, node_num)
+            response = send_current_lists(data, request)
             rep_socket.send_string(json.dumps(response))
 
 
