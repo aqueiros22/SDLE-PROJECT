@@ -40,7 +40,7 @@ def main():
             "items": {
                 "63ba358a-b401-4063-aed7-422013d1df65": {
                     "name": "New Item",
-                    "target_qty": 2,
+                    "target_qty": -2,
                     "acquired_qty": 0,
                     "timestamp": 1764330815.8222432
                 }
@@ -51,9 +51,9 @@ def main():
     subscribed_lists = ["362895fc-3cba-48f6-b5a1-409adee2e3fa", "362895fc-3cba-48f6-b5a1-40helluwhate2e3fa"]
 
     # Build outgoing message
-    #request_message = build_message(lists, subscribed_lists)
+    request_message = build_message(lists, subscribed_lists)
     
-    request_message = {"method" : "get", "subscribed_lists" : subscribed_lists}
+    #request_message = {"method" : "get", "subscribed_lists" : subscribed_lists}
     
     # ZMQ REQ socket
     context = zmq.Context()

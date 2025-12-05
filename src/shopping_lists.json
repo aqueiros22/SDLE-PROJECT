@@ -4,22 +4,22 @@
         "name_timestamp": 1764330940.4070396,
         "items": {
             "5498fd15-b123-4fc2-b353-fec9ef1fdfbd": {
-                "name": "Peras",
-                "target_qty": 3,
+                "name": "Unknown",
+                "target_qty": 620789760,
                 "acquired_qty": 0,
-                "timestamp": 1764350991.5186868
+                "timestamp": 1764957090.0995374
             },
             "0ce4ac4b-e66a-4437-acd7-f35acd0581e0": {
-                "name": "Ma\u00e7as",
-                "target_qty": 5,
-                "acquired_qty": 4,
-                "timestamp": 1764350984.876721
+                "name": "Unknown",
+                "target_qty": 2069299200,
+                "acquired_qty": 1241579520,
+                "timestamp": 1764957090.099535
             },
             "e7ddc28e-e598-4d07-8722-f397332e9669": {
-                "name": "Bananas",
-                "target_qty": 6,
-                "acquired_qty": 2,
-                "timestamp": 1764350976.600956
+                "name": "Unknown",
+                "target_qty": 1241579520,
+                "acquired_qty": 413859840,
+                "timestamp": 1764957090.099532
             }
         }
     },
@@ -28,16 +28,22 @@
         "name_timestamp": 1764331278.9941022,
         "items": {
             "915704e2-e879-4ce0-af58-006191ff42af": {
-                "name": "Arroz",
-                "target_qty": 2,
-                "acquired_qty": 0,
-                "timestamp": 1764350957.653226
+                "name": "Unknown",
+                "target_qty": 275906560,
+                "acquired_qty": 2,
+                "timestamp": 1764957090.0996614
             },
             "66acd433-b51c-4ee0-8ab6-6b54fca870ae": {
-                "name": "Atum",
-                "target_qty": 5,
-                "acquired_qty": 3,
-                "timestamp": 1764350963.9220655
+                "name": "Unknown",
+                "target_qty": 79873536,
+                "acquired_qty": 8376720,
+                "timestamp": 1764957090.099663
+            },
+            "206b043d-98ac-409e-82e4-573b0dd52cb3": {
+                "name": "Unknown",
+                "target_qty": 768,
+                "acquired_qty": 6,
+                "timestamp": 1764957090.0996592
             }
         }
     },
@@ -46,16 +52,16 @@
         "name_timestamp": 1764351034.4587307,
         "items": {
             "6683e095-3c7f-41b9-86fd-a985040befdc": {
-                "name": "Lim\u00e3o",
-                "target_qty": 2,
-                "acquired_qty": 0,
-                "timestamp": 1764351043.1960938
+                "name": "Unknown",
+                "target_qty": 413859840,
+                "acquired_qty": 41385984,
+                "timestamp": 1764957090.1030927
             },
             "aa500d24-3aee-4c8f-b73f-9cc6f33ebcdf": {
-                "name": "Peixe",
-                "target_qty": 1,
-                "acquired_qty": 1,
-                "timestamp": 1764351061.519066
+                "name": "Unknown",
+                "target_qty": 206938752,
+                "acquired_qty": 279367296,
+                "timestamp": 1764957090.1030893
             }
         }
     },

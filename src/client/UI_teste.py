@@ -52,18 +52,18 @@ class ShoppingListApp:
     
     def connect_to_server(self):
         try:
-            # REQ socket for syncing
+            # REQ socket for syncing - porta 5557 (central server REP)
             self.sync_socket = self.context.socket(zmq.REQ)
-            self.sync_socket.connect("tcp://localhost:5556")
+            self.sync_socket.connect("tcp://localhost:5557")
             self.sync_socket.setsockopt(zmq.RCVTIMEO, 2000)  # 2 second timeout
             
-            # SUB socket for receiving updates
+            # SUB socket for receiving updates - porta 5556 (central server PUB)
             self.sub_socket = self.context.socket(zmq.SUB)
-            self.sub_socket.connect("tcp://localhost:5557")
+            self.sub_socket.connect("tcp://localhost:5556")
             self.sub_socket.setsockopt_string(zmq.SUBSCRIBE, "")
             
-            # Test connection by trying to pull from server
-            request = {'lists': []}
+            # Test connection - usar o protocolo correto do servidor
+            request = {'method': 'get', 'subscribed_lists': self.get_followed_lists()}
             self.sync_socket.send_string(json.dumps(request))
             response_str = self.sync_socket.recv_string()
             response = json.loads(response_str)
@@ -102,12 +102,10 @@ class ShoppingListApp:
             return
         
         try:
-            # Prepare data with timestamps
-            lists_data = []
             current_time = time.time()
             
+            # Enviar cada lista individualmente com method 'push'
             for list_id, list_info in self.lists.items():
-                # Add timestamps if not present
                 if 'name_timestamp' not in list_info:
                     list_info['name_timestamp'] = current_time
                 
@@ -123,20 +121,21 @@ class ShoppingListApp:
                     'items': items_with_timestamps
                 }
                 
-                lists_data.append({'id': list_id, 'state': list_state})
+                request = {
+                    'method': 'push',
+                    'list': {'id': list_id, 'state': list_state}
+                }
+                self.sync_socket.send_string(json.dumps(request))
+                self.sync_socket.recv_string()  # Aguardar resposta
             
-            # Send to server
-            request = {'lists': lists_data, 'subscribed_lists': self.get_followed_lists()}
-            self.sync_socket.send_string(json.dumps(request))
-            
-            # Receive response
+            # Obter listas atualizadas
+            get_request = {'method': 'get', 'subscribed_lists': self.get_followed_lists()}
+            self.sync_socket.send_string(json.dumps(get_request))
             response_str = self.sync_socket.recv_string()
             response = json.loads(response_str)
             
-            # Update local data with server state (in case of merges)
             self._apply_server_state(response)
-            
-            print(f"Synced {len(lists_data)} list(s) to server")
+            print(f"Synced to server")
             
         except zmq.error.Again:
             print("Server timeout - running in offline mode")
@@ -152,13 +151,24 @@ class ShoppingListApp:
             list_id = lst['id']
             state = lst['state']
             
+            # Converter formato CRDT para formato UI
+            converted_items = {}
+            server_items = state.get('items', {})
+            for item_id, item in server_items.items():
+                converted_items[item_id] = {
+                    'name': item.get('name', item.get('item_name', 'Unknown')),
+                    'target_qty': item.get('target_qty', item.get('desired', 1)),
+                    'acquired_qty': item.get('acquired_qty', item.get('acquired', 0)),
+                    'timestamp': item.get('timestamp', 0)
+                }
+            
             # Merge server state with local
             if list_id not in self.lists:
                 # New list from server
                 self.lists[list_id] = {
                     'name': state.get('name', ''),
                     'name_timestamp': state.get('name_timestamp', 0),
-                    'items': state.get('items', {})
+                    'items': converted_items
                 }
             else:
                 # Merge existing list (LWW)
@@ -172,10 +182,9 @@ class ShoppingListApp:
                     local_list['name_timestamp'] = server_name_ts
                 
                 # Merge items
-                server_items = state.get('items', {})
                 local_items = local_list.get('items', {})
                 
-                for item_id, server_item in server_items.items():
+                for item_id, server_item in converted_items.items():
                     server_ts = server_item.get('timestamp', 0)
                     
                     if item_id not in local_items:
@@ -198,24 +207,35 @@ class ShoppingListApp:
             self.root.after(0, self.update_ui)
 
     def _listen_for_updates(self):
-        """Background thread listening for server updates."""
         while self.listening:
             try:
                 if self.sub_socket.poll(100):  # 100ms timeout
                     message = self.sub_socket.recv_string()
-                    update = json.loads(message)
+                    
+                    # O servidor PUB envia com prefixo "node_num payload"
+                    # Precisamos separar o prefixo do JSON
+                    try:
+                        # Tenta parse direto primeiro
+                        update = json.loads(message)
+                    except json.JSONDecodeError:
+                        # Se falhar, tenta separar prefixo
+                        if ' ' in message:
+                            _, payload = message.split(' ', 1)
+                            update = json.loads(payload)
+                        else:
+                            print(f"Could not parse message: {message[:50]}...")
+                            continue
                     
                     print(f"Received update from server")
                     
                     # Apply update in main thread
-                    self.root.after(0, lambda: self._handle_server_update(update))
+                    self.root.after(0, lambda u=update: self._handle_server_update(u))
                     
             except Exception as e:
                 if self.listening:
                     print(f"Listen error: {e}")
     
     def _handle_server_update(self, update):
-        """Handle incoming update from server."""
         updated_lists = update.get('lists', [])
         
         for lst in updated_lists:
@@ -259,7 +279,6 @@ class ShoppingListApp:
                 self.update_ui()
     
     def on_closing(self):
-        """Clean up when closing the application."""
         self.listening = False
         if self.listener_thread:
             self.listener_thread.join(timeout=1)
@@ -571,12 +590,25 @@ class ShoppingListApp:
         self.clear_edit_fields()
 
     def update_items_tree(self):
+        # Guardar a seleção atual antes de atualizar
+        current_selection = self.selected_item_id
+        
         self.items_tree.delete(*self.items_tree.get_children())
         if self.current_list_id:
             for item_id, item in self.lists[self.current_list_id]['items'].items():
+                # Suporta ambos os formatos: UI local e servidor CRDT
+                name = item.get('name', item.get('item_name', 'Unknown'))
+                acquired = item.get('acquired_qty', item.get('acquired', 0))
+                target = item.get('target_qty', item.get('desired', 1))
+                
                 self.items_tree.insert('', tk.END, iid=item_id, values=(
-                    item['name'], item['acquired_qty'], item['target_qty']
+                    name, acquired, target
                 ))
+            
+            # Restaurar a seleção se o item ainda existir
+            if current_selection and current_selection in self.lists[self.current_list_id]['items']:
+                self.items_tree.selection_set(current_selection)
+                self.items_tree.focus(current_selection)
 
 if __name__ == "__main__":
     root = tk.Tk()
