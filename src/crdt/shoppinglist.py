@@ -144,18 +144,47 @@ class ShoppingListCRDT:
         shopping_list.name_timestamp = server_data.get("name_timestamp", 0)
         
         items = server_data.get("items", {})
-        for item_name, item_data in items.items():
-            # Adicionar item ao CRDT
-            instance_id = shopping_list.add_item(item_name)
-            
-            # Aplicar as quantidades
-            target_qty = item_data.get("target_qty", 0)
-            acquired_qty = item_data.get("acquired_qty", 0)
-            
+        for map_key, item_data in items.items():
+            if isinstance(item_data, dict) and item_data.get("name"):
+                item_name = item_data.get("name")
+                instance_id = str(map_key)
+            else:
+                item_name = str(map_key)
+                instance_id = str(item_name)
+
+            # Ensure the observed-remove map contains this instance
+            shopping_list.set.add(item_name, instance_id)
+
+            # Create ItemCRDT for this instance if necessary
+            if instance_id not in shopping_list.items:
+                shopping_list.items[instance_id] = ItemCRDT(item_name, shopping_list.replica_id)
+
+            # Apply quantities: represent server totals as a single replica contribution
+            target_qty = 0
+            acquired_qty = 0
+            if isinstance(item_data, dict):
+                target_qty = item_data.get("target_qty", 0)
+                acquired_qty = item_data.get("acquired_qty", 0)
+
             if target_qty > 0:
-                shopping_list.increment_target(item_name, target_qty)
+                try:
+                    server_replica = f"server_{replica_id}"
+                    shopping_list.items[instance_id].target.merge_state({
+                        'P': {server_replica: int(target_qty)},
+                        'N': {}
+                    })
+                except Exception:
+                    pass
+
             if acquired_qty > 0:
-                shopping_list.increment_acquired(item_name, acquired_qty)
+                try:
+                    server_replica = f"server_{replica_id}"
+                    shopping_list.items[instance_id].acquired.merge_state({
+                        'P': {server_replica: int(acquired_qty)},
+                        'N': {}
+                    })
+                except Exception:
+                    pass
         
         return shopping_list
 
@@ -170,6 +199,7 @@ class ShoppingListCRDT:
         # Agregar items por nome (usando visible_items)
         for item in self.visible_items():
             result["items"][item["name"]] = {
+                "name": item["name"],
                 "target_qty": item["target"],
                 "acquired_qty": item["acquired"],
                 "timestamp": time.time()  # timestamp atual

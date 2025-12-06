@@ -24,8 +24,7 @@ class ShoppingListApp:
         self.listener_thread = None
         self.server_connected = False
         
-        # Try to connect to server
-        self.connect_to_server()
+        # Start disconnected by default; connect when user requests
 
         # Main UI logic
         self.build_ui()
@@ -142,6 +141,52 @@ class ShoppingListApp:
             self.server_connected = False
         except Exception as e:
             print(f"Sync error: {e}")
+
+    def disconnect_from_server(self):
+        """Disconnect from server and stop listener thread."""
+        # Stop listener
+        self.listening = False
+        if self.listener_thread:
+            self.listener_thread.join(timeout=1)
+            self.listener_thread = None
+
+        # Close sockets
+        try:
+            if self.sync_socket:
+                self.sync_socket.close()
+        except Exception:
+            pass
+        try:
+            if self.sub_socket:
+                self.sub_socket.close()
+        except Exception:
+            pass
+
+        self.sync_socket = None
+        self.sub_socket = None
+        self.server_connected = False
+        self.update_connection_button()
+
+    def toggle_connection(self):
+        """Toggle connection to server from UI button."""
+        if self.server_connected:
+            self.disconnect_from_server()
+        else:
+            # Attempt to (re)connect
+            try:
+                self.connect_to_server()
+            except Exception:
+                pass
+            # update button text based on outcome
+            self.update_connection_button()
+
+    def update_connection_button(self):
+        """Update connect button label to reflect state."""
+        if getattr(self, 'conn_button', None):
+            if self.server_connected:
+                self.conn_button.config(text="Disconnect")
+            else:
+                self.conn_button.config(text="Connect")
     
     def _apply_server_state(self, response):
         """Apply server state to local data."""
@@ -156,7 +201,7 @@ class ShoppingListApp:
             server_items = state.get('items', {})
             for item_id, item in server_items.items():
                 converted_items[item_id] = {
-                    'name': item.get('name', item.get('item_name', 'Unknown')),
+                    'name': item.get('name'),
                     'target_qty': item.get('target_qty', item.get('desired', 1)),
                     'acquired_qty': item.get('acquired_qty', item.get('acquired', 0)),
                     'timestamp': item.get('timestamp', 0)
@@ -173,29 +218,44 @@ class ShoppingListApp:
             else:
                 # Merge existing list (LWW)
                 local_list = self.lists[list_id]
-                
+
                 # Update name if server version is newer
                 server_name_ts = state.get('name_timestamp', 0)
                 local_name_ts = local_list.get('name_timestamp', 0)
                 if server_name_ts > local_name_ts:
                     local_list['name'] = state.get('name', '')
                     local_list['name_timestamp'] = server_name_ts
-                
-                # Merge items
+
+                # Merge items by matching names so we preserve local item IDs
                 local_items = local_list.get('items', {})
-                
-                for item_id, server_item in converted_items.items():
+
+                # Build map from local name -> local key
+                name_to_key = {}
+                for k, v in local_items.items():
+                    try:
+                        name_to_key[v.get('name', k)] = k
+                    except Exception:
+                        name_to_key[str(k)] = k
+
+                for server_key, server_item in converted_items.items():
+                    server_name = server_item.get('name', server_key)
                     server_ts = server_item.get('timestamp', 0)
-                    
-                    if item_id not in local_items:
-                        # New item from server
-                        local_items[item_id] = server_item
-                    else:
-                        # Compare timestamps
-                        local_ts = local_items[item_id].get('timestamp', 0)
+
+                    if server_name in name_to_key:
+                        local_key = name_to_key[server_name]
+                        local_ts = local_items.get(local_key, {}).get('timestamp', 0)
                         if server_ts > local_ts:
-                            local_items[item_id] = server_item
-                
+                            # update quantities and timestamp only; keep local name immutable
+                            local_items[local_key].update({
+                                'target_qty': server_item.get('target_qty', local_items[local_key].get('target_qty', 1)),
+                                'acquired_qty': server_item.get('acquired_qty', local_items[local_key].get('acquired_qty', 0)),
+                                'timestamp': server_ts
+                            })
+                    else:
+                        # no local match: only add server item if it contains a valid name
+                        if server_item.get('name'):
+                            local_items[server_key] = server_item
+
                 local_list['items'] = local_items
         
         # Save merged state
@@ -246,26 +306,64 @@ class ShoppingListApp:
             is_current = (list_id == self.current_list_id)
             
             # Apply the update
+            # Convert server items to UI-friendly format first
+            server_items = state.get('items', {})
+            converted_items = {}
+            for item_id, item in server_items.items():
+                converted_items[item_id] = {
+                    'name': item.get('name'),
+                    'target_qty': item.get('target_qty', item.get('desired', 1)),
+                    'acquired_qty': item.get('acquired_qty', item.get('acquired', 0)),
+                    'timestamp': item.get('timestamp', 0)
+                }
+
             if list_id not in self.lists:
+                # New list
                 self.lists[list_id] = {
                     'name': state.get('name', ''),
                     'name_timestamp': state.get('name_timestamp', 0),
-                    'items': state.get('items', {})
+                    'items': converted_items
                 }
                 if is_current:
                     messagebox.showinfo("Update", "List updated by another user!")
             else:
-                # Merge with local state
+                # Merge with local state (preserve local item keys by matching names)
                 local_list = self.lists[list_id]
-                
+
                 # Update name if newer
                 if state.get('name_timestamp', 0) > local_list.get('name_timestamp', 0):
                     local_list['name'] = state.get('name', '')
                     local_list['name_timestamp'] = state.get('name_timestamp', 0)
-                
-                # Replace items with server state (server is source of truth after merge)
-                local_list['items'] = state.get('items', {})
-                
+
+                local_items = local_list.get('items', {})
+                name_to_key = {}
+                for k, v in local_items.items():
+                    try:
+                        name_to_key[v.get('name', k)] = k
+                    except Exception:
+                        name_to_key[str(k)] = k
+
+                for server_key, server_item in converted_items.items():
+                    server_name = server_item.get('name', server_key)
+                    server_ts = server_item.get('timestamp', 0)
+
+                    if server_name in name_to_key:
+                        local_key = name_to_key[server_name]
+                        local_ts = local_items.get(local_key, {}).get('timestamp', 0)
+                        if server_ts > local_ts:
+                            # update quantities and timestamp only; keep local name immutable
+                            local_items[local_key].update({
+                                'target_qty': server_item.get('target_qty', local_items[local_key].get('target_qty', 1)),
+                                'acquired_qty': server_item.get('acquired_qty', local_items[local_key].get('acquired_qty', 0)),
+                                'timestamp': server_ts
+                            })
+                    else:
+                        # no local match: only add server item if it contains a valid name
+                        if server_item.get('name'):
+                            local_items[server_key] = server_item
+
+                local_list['items'] = local_items
+
                 if is_current:
                     # Show notification
                     self.root.title("Shopping List - Collaborative UPDATED")
@@ -314,6 +412,14 @@ class ShoppingListApp:
         self.list_id_entry = ttk.Entry(join_frame, width=30)
         self.list_id_entry.pack(side=tk.LEFT, padx=5)
         ttk.Button(join_frame, text="Join List", command=self.join_list).pack(side=tk.LEFT, padx=5)
+
+        # Connection controls (start disconnected)
+        conn_frame = ttk.Frame(top)
+        conn_frame.pack(side=tk.LEFT, padx=(10,0))
+        self.conn_button = ttk.Button(conn_frame, text="Connect", command=self.toggle_connection)
+        self.conn_button.pack(side=tk.LEFT)
+        # ensure correct label
+        self.update_connection_button()
 
         # List info
         info = ttk.Frame(main)
@@ -471,7 +577,7 @@ class ShoppingListApp:
             # Keep the existing name, only update quantities
             current_item = self.lists[self.current_list_id]['items'][self.selected_item_id]
             self.lists[self.current_list_id]['items'][self.selected_item_id] = {
-                'name': current_item['name'],  # Keep existing name
+                'name': current_item['name'],  
                 'target_qty': int(self.target_qty_entry.get()),
                 'acquired_qty': int(self.acquired_qty_entry.get()),
                 'timestamp': time.time()
@@ -596,11 +702,11 @@ class ShoppingListApp:
         self.items_tree.delete(*self.items_tree.get_children())
         if self.current_list_id:
             for item_id, item in self.lists[self.current_list_id]['items'].items():
-                # Suporta ambos os formatos: UI local e servidor CRDT
-                name = item.get('name', item.get('item_name', 'Unknown'))
+                # Support both local UI format and server CRDT format
+                name = item.get('name')
                 acquired = item.get('acquired_qty', item.get('acquired', 0))
                 target = item.get('target_qty', item.get('desired', 1))
-                
+
                 self.items_tree.insert('', tk.END, iid=item_id, values=(
                     name, acquired, target
                 ))
