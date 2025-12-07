@@ -253,7 +253,8 @@ class ShoppingListApp:
                             })
                     else:
                         # no local match: only add server item if it contains a valid name
-                        if server_item.get('name'):
+                        # and if server_key doesn't already exist locally
+                        if server_item.get('name') and server_key not in local_items:
                             local_items[server_key] = server_item
 
                 local_list['items'] = local_items
@@ -359,7 +360,8 @@ class ShoppingListApp:
                             })
                     else:
                         # no local match: only add server item if it contains a valid name
-                        if server_item.get('name'):
+                        # and if server_key doesn't already exist locally
+                        if server_item.get('name') and server_key not in local_items:
                             local_items[server_key] = server_item
 
                 local_list['items'] = local_items
@@ -556,8 +558,13 @@ class ShoppingListApp:
         if not item_name:
             item_name = "New Item"
         
-        item_id = str(uuid.uuid4())
-        self.lists[self.current_list_id]['items'][item_id] = {
+        # Check if item with same name already exists
+        if item_name in self.lists[self.current_list_id]['items']:
+            messagebox.showerror("Error", f"Item '{item_name}' already exists in this list")
+            return
+        
+        # Use item name as key instead of UUID
+        self.lists[self.current_list_id]['items'][item_name] = {
             'name': item_name,
             'target_qty': 1,
             'acquired_qty': 0,

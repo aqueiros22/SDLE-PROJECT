@@ -1,0 +1,20 @@
+{
+    "c63bef09-6a31-436e-a152-7972f6f5a363": {
+        "name": "Frango",
+        "name_timestamp": 1765065994.5994897,
+        "items": {
+            "7e4209b1-bb21-4560-b17a-ccea38b60afe": {
+                "name": "Coxa",
+                "target_qty": 7,
+                "acquired_qty": 5,
+                "timestamp": 1765066440.1256075
+            },
+            "Peito": {
+                "name": "Peito",
+                "target_qty": 1,
+                "acquired_qty": 0,
+                "timestamp": 1765066440.1256025
+            }
+        }
+    }
+}
