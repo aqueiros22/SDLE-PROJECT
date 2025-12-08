@@ -16,20 +16,20 @@ data_file_path = 'server_shopping_lists'
 
 def load_data(node_num):
     try:
-        with open(f"{data_file_path}{node_num}.json", 'r') as f:
+        with open(f"{data_file_path}.json", 'r') as f:
             lists = {}
             
             for id, lst in json.load(f).items():
                 lists[id] = ShoppingListCRDT(node_num).from_server_json(lst,  node_num)
                 
-            print(f"current lists: {lists}")
+            #print(f"current lists: {lists}")
 
             return lists
     except (FileNotFoundError, ValueError):
         return {}
 
-def save_data(data, node_num):
-    with open(f"{data_file_path}{node_num}.json", 'w') as file:
+def save_data(data):
+    with open(f"{data_file_path}.json", 'w') as file:
         to_write = {}
         
         for id, lst in data.items():
@@ -57,7 +57,7 @@ def merge_data(message, data, node_num):
     merged_state, has_changes = merge_list(data, list_id, remote_state, node_num)
             
     if has_changes:
-        save_data(data, node_num)
+        save_data(data)
     
     return data
 
@@ -73,12 +73,15 @@ def run_sub_socket(node, context):
 def run_rep_sock(node, context):
     socket = context.socket(zmq.REP)
     sock_port = 5557 + node
-    socket.bind(f"tcp://*:{sock_port}")
+    socket.connect(f"tcp://localhost:{sock_port}")
     print(f"REP server listening on port {sock_port}")
     return socket
 
-def send_current_lists(data ,request):
+def send_current_lists(data, request, connect_time):
     request = json.loads(request)
+    if(request.get("disconnect", -1) == connect_time):
+        return -1
+    
     subscribed = request.get('subscribed_lists', [])
     
     response = {
@@ -91,7 +94,7 @@ def send_current_lists(data ,request):
     }
     return response
 
-def run_node(node_num, context):
+def run_node(node_num, context, connect_time):
     print(f"Running node {node_num}")
     
     sub_socket = run_sub_socket(node_num, context)
@@ -101,10 +104,12 @@ def run_node(node_num, context):
     poller.register(sub_socket, zmq.POLLIN)
     poller.register(rep_socket, zmq.POLLIN)
     
-    data = load_data(node_num)
+    loop = True
     
-    while True:
+    while loop:
         events = dict(poller.poll(timeout=1000))
+        
+        data = load_data(node_num)
             
         if sub_socket in events:
             msg = sub_socket.recv_string()
@@ -116,7 +121,10 @@ def run_node(node_num, context):
                 
         if rep_socket in events:
             request = rep_socket.recv_string()
-            response = send_current_lists(data, request)
+            response = send_current_lists(data, request, connect_time)
+            if(response == -1):
+                loop = False
+                continue
             rep_socket.send_string(json.dumps(response))
 
 
@@ -124,16 +132,17 @@ def get_node_number():
     context = zmq.Context()
     socket = context.socket(zmq.REQ)
     socket.connect("tcp://localhost:5557")
+    current_time = time.time()
 
     #request node number from central server
-    num_request = {'method': 'connect'}
+    num_request = {'method': 'connect', 'time' : current_time}
     socket.send_string(json.dumps(num_request))
     response = json.loads(socket.recv_string())
 
     node_num = response.get('node_number')
     print(f"Assigned node number: {node_num}")
 
-    return node_num
+    return node_num, current_time
 
 #uses PUSH and PULL approach
 def run_ping_socket(context):
@@ -142,26 +151,26 @@ def run_ping_socket(context):
     print("PING socket listening on port 5555")
     return socket
 
-def start_ping(node_num, context, ping_interval=1):
+def start_ping(node_num, context, connect_time, ping_interval=5):
     ping_socket = run_ping_socket(context)
     
     def ping_loop():
         while True:
             ping_message = {
                 'node_number': node_num,
-                'timestamp': time.time()
+                'timestamp': time.time(),
+                'connect_time': connect_time
             }
             ping_socket.send_string(json.dumps(ping_message))
             time.sleep(ping_interval)
-            print(f"Sent ping from node {node_num}")
 
     ping_thread = threading.Thread(target=ping_loop, daemon=True)
     ping_thread.start()
 
 if __name__ == "__main__":
-    node_num = get_node_number()
+    node_num, connect_time = get_node_number()
     
     context = zmq.Context()
-    start_ping(node_num, context, 1)
-    run_node(node_num, context)
+    start_ping(node_num, context, connect_time, 1)
+    run_node(node_num, context, connect_time)
 

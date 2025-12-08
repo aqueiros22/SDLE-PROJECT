@@ -2,6 +2,7 @@ import zmq
 import json
 import os
 import time
+import random
 import multiprocessing as mp
 
 data_file_path = 'server_shopping_lists'
@@ -18,13 +19,39 @@ def run_ping_socket(context):
     print("PING socket listening on port 5555")
     return socket
             
-def hash_func(id, current_nodes):
-    return list(current_nodes)[(sum(ord(c) for c in id) % len(current_nodes))]
+def hash_func(id):
+    hash_num = sum(ord(c) for c in id) % 256       
+    return hash_num
 
-def get_node_req(node, context):
+def get_closest_node(hash, nodes):
+    higher_nodes = sorted(x for x in nodes.keys() if x >= hash)
+    
+    if(len(higher_nodes) == 0):
+        higher_nodes = sorted(nodes)
+    
+    return higher_nodes[0]
+    
+#falta fazer time_check para ver se node que retorna fica live ou é rejeitado
+def assign_node_id(context, current_nodes, rep_socket):
+    node_num = random.randint(0, 256)
+    
+    while(node_num in current_nodes.keys()):
+        node_num += random.randint(5, 10)
+        if(node_num > 256):
+            node_num -= 256
+            
+    socket = create_node_req(node_num, context)
+
+    current_nodes[node_num] = socket
+    node_num_response = {"node_number": node_num}
+    rep_socket.send_string(json.dumps(node_num_response))
+        
+    return current_nodes, node_num
+
+def create_node_req(node, context):
     socket = context.socket(zmq.REQ)
     sock_port = 5557 + node
-    socket.connect(f"tcp://localhost:{sock_port}")
+    socket.bind(f"tcp://localhost:{sock_port}")
     return socket
 
 #adds hash and reroutes to corresponding node
@@ -35,21 +62,24 @@ def node_push(message, socket, current_nodes):
     print(request)
     
     id_ = request["id"]
+    closest_node = get_closest_node(hash_func(id_), current_nodes)
     
-    socket.send_string(f"{hash_func(id_, current_nodes)} " + json.dumps(message))
+    #change so it hashes, then finds the closest node clockwise to the hash
+    socket.send_string(f"{closest_node} " + json.dumps(message))
     
-def node_get(message, context, current_nodes):
+#fix server hanging if recv_string doesnt receive anything
+def node_get(message, current_nodes):
     lists_by_hash = {}
     to_ret = []
     
     for name in message.get('subscribed_lists', []):
-        h = hash_func(name, current_nodes)
+        h = get_closest_node(hash_func(name), current_nodes)
         lists_by_hash.setdefault(h, []).append(name)
         
     print(lists_by_hash)
         
     for key, names in lists_by_hash.items():
-        socket = get_node_req(key, context)
+        socket = current_nodes[key]
         
         socket.send_string(json.dumps({"subscribed_lists" : names}))
         response = socket.recv_string()
@@ -59,6 +89,15 @@ def node_get(message, context, current_nodes):
         to_ret += response.get('lists', [])
      
     return to_ret
+
+def deal_with_ping(current_nodes, ping_dict, connect_time_dict, node_num, timestamp):
+    connect_time = connect_time_dict[node_num]
+    if(node_num in connect_time_dict and connect_time_dict[node_num] != connect_time):
+        socket = current_nodes[node_num]
+        socket.send_string(json.dumps({"disconnect" : connect_time}))
+    else:
+        ping_dict[node_num] = timestamp
+    return ping_dict
         
 #central server deals with hashing and routing of requests to appropriate thread
 def run_central_server(stop_event):
@@ -74,12 +113,9 @@ def run_central_server(stop_event):
     poller.register(rep_socket, zmq.POLLIN)
     poller.register(ping_socket, zmq.POLLIN)
 
-    current_nodes = set()  #preciso mudar qnd para de haver nodes fixas
-    next_node_num = 1
-
-    re_usable_node_nums = []
-
+    current_nodes = {}
     ping_dict = {}
+    connect_time_dict = {} #dict used to resolve conflicts between dead node and replacing node
 
     while not stop_event.is_set():
         events = dict(poller.poll(timeout=1000))
@@ -90,7 +126,8 @@ def run_central_server(stop_event):
 
             node_num = ping['node_number']
             timestamp = ping['timestamp']
-            ping_dict[node_num] = timestamp
+            
+            ping_dict = deal_with_ping(current_nodes, ping_dict, connect_time_dict, node_num, timestamp)
 
             #print(f"Received ping: {ping_message}")
             
@@ -105,32 +142,35 @@ def run_central_server(stop_event):
                 continue
             elif method == "push":
                 node_push(message, pub_socket, current_nodes)
+                #fazer get se quiser retornar lista (para ver se foi successfull ou não)
+                
                 rep_socket.send_string(json.dumps({"status": "ok"}))
             elif method == "get":
-                lists = node_get(message, context, current_nodes)
+                lists = node_get(message, current_nodes)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
             elif method == "connect":
-                if re_usable_node_nums:
-                    node_num = re_usable_node_nums.pop(0)
-                else:
-                    node_num = next_node_num
-                    next_node_num += 1
-                current_nodes.add(node_num)
-                node_num_response = {"node_number": node_num}
-                rep_socket.send_string(json.dumps(node_num_response))
+                connect_time = message.get('time', -1) 
+                current_nodes, new_id = assign_node_id(context, current_nodes, rep_socket)
+                connect_time_dict[new_id] = connect_time
+                print(f"Connection at {connect_time}, assigned node {new_id}")
+                
 
-        current_time = time.time()
         dead_nodes = []
+        current_time = time.time()
 
         for node, timestamp in ping_dict.items():
             if current_time - timestamp > 3:
                 dead_nodes.append(node)
-        
-        for dead_node in dead_nodes:
-            print(f"Node {dead_node} is considered dead.")
-            current_nodes.discard(dead_node)
-            del ping_dict[dead_node]
-            re_usable_node_nums.append(dead_node)
+                print(f"Node {node} is considered dead.")
+
+                current_nodes[node].close()
+                del current_nodes[node]
+                
+                if(node in connect_time_dict):
+                    connect_time_dict[node] = -1
+
+        for node in dead_nodes:
+            del ping_dict[node]
 
 if __name__ == "__main__":
     mp.set_start_method('spawn', force=True)

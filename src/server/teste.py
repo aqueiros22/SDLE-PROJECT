@@ -34,7 +34,7 @@ def build_message(lists, subscribed_lists):
 def main():
     # Example stored lists data
     lists = {
-        "362895fc-3cba-48f6-b5a1-40helluwhate2e3fa": {
+        "362895fc-3cba-48f6-b5a1-40hellowowe2e3fa": {
             "name": "New List",
             "name_timestamp": 1764330800.0105674,
             "items": {
@@ -51,9 +51,9 @@ def main():
     subscribed_lists = ["362895fc-3cba-48f6-b5a1-409adee2e3fa", "362895fc-3cba-48f6-b5a1-40helluwhate2e3fa"]
 
     # Build outgoing message
-    #request_message = build_message(lists, subscribed_lists)
+    request_message = build_message(lists, subscribed_lists)
     
-    request_message = {"method" : "get", "subscribed_lists" : subscribed_lists}
+    #request_message = {"method" : "get", "subscribed_lists" : subscribed_lists}
     
     # ZMQ REQ socket
     context = zmq.Context()
