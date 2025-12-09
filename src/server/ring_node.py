@@ -68,14 +68,13 @@ def merge_data(message, data, node_num, socket, save=True):
         num_request = {'method': 'broadcast', 'sender' : node_num, 'list' : {'id' : list_id, 'state' : merged_crdt.to_server_json()}}
         socket.send_string(json.dumps(num_request))
         
+        #can add different error messages
         try:
             _ = json.loads(socket.recv_string())
         except zmq.Again:
             print("No response from central server.")
             return data
 
-        
-    
     return data
 
 def run_sub_socket(node, context):

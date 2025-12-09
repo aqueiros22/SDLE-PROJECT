@@ -42,15 +42,17 @@ def assign_node_id(context, current_nodes, rep_socket):
     node_num = random.randint(0, max_nodes - 1)
 
     attempts = 0
-    while(node_num in current_nodes.keys() and attempts < max_nodes):
-        node_num += random.randint(5, 10)
+    while(node_num in current_nodes.keys()):
+        #when ring is full switch assign approach
+        if(attempts > 10):
+            node_num += 1
+        else:
+            node_num += random.randint(5, 10)
+        
         if(node_num >= max_nodes):
             node_num -= max_nodes
+        
         attempts += 1
-    
-    if(attempts >= max_nodes):
-        rep_socket.send_string(json.dumps({"error": "ring_full"}))
-        return current_nodes, None
 
     socket = create_node_req(node_num, context)
     current_nodes[node_num] = socket
