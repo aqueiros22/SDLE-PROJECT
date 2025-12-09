@@ -180,17 +180,22 @@ def run_central_server(stop_event):
                 continue
             elif method == "push":
                 node_push(message, pub_socket, current_nodes)
-                #fazer get se quiser retornar lista (para ver se foi successfull ou não)
-                
                 rep_socket.send_string(json.dumps({"status": "ok"}))
+                
             elif method == "get":
                 lists = node_get(message, current_nodes)
                 rep_socket.send_string(json.dumps({"lists" : lists}))
+                
             elif method == "connect":
                 connect_time = message.get('time', -1) 
                 current_nodes, new_id = assign_node_id(context, current_nodes, rep_socket)
                 connect_time_dict[new_id] = connect_time
                 print(f"Connection at {connect_time}, assigned node {new_id}")
+                
+            elif method == "broadcast":
+                print(message)
+                pub_socket.send_string("update " + json.dumps(message))
+                rep_socket.send_string(json.dumps({"ok": ""}))
                 
 
         dead_nodes = []
