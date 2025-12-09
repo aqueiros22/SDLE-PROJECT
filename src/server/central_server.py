@@ -90,14 +90,18 @@ def node_get(message, current_nodes):
      
     return to_ret
 
-def deal_with_ping(current_nodes, ping_dict, connect_time_dict, node_num, timestamp):
-    connect_time = connect_time_dict[node_num]
+def deal_with_ping(context, current_nodes, ping_dict, connect_time_dict, node_num, timestamp, connect_time):
+    #node was replaced by newer node
     if(node_num in connect_time_dict and connect_time_dict[node_num] != connect_time):
         socket = current_nodes[node_num]
         socket.send_string(json.dumps({"disconnect" : connect_time}))
     else:
         ping_dict[node_num] = timestamp
-    return ping_dict
+        connect_time_dict[node_num] = connect_time
+        if(node_num not in current_nodes):
+            current_nodes[node_num] = create_node_req(node_num, context)
+            
+    return ping_dict, current_nodes, connect_time_dict
         
 #central server deals with hashing and routing of requests to appropriate thread
 def run_central_server(stop_event):
@@ -126,8 +130,9 @@ def run_central_server(stop_event):
 
             node_num = ping['node_number']
             timestamp = ping['timestamp']
+            connect_time = ping['connect_time']
             
-            ping_dict = deal_with_ping(current_nodes, ping_dict, connect_time_dict, node_num, timestamp)
+            ping_dict, current_nodes, connect_time_dict = deal_with_ping(context, current_nodes, ping_dict, connect_time_dict, node_num, timestamp, connect_time)
 
             #print(f"Received ping: {ping_message}")
             
