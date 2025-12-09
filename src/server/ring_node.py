@@ -74,7 +74,11 @@ def run_rep_sock(node, context):
     socket = context.socket(zmq.REP)
     sock_port = 5557 + node
     socket.connect(f"tcp://localhost:{sock_port}")
+
+    socket.setsockopt(zmq.RCVTIMEO, 2000)
+    socket.setsockopt(zmq.LINGER, 0)
     print(f"REP server listening on port {sock_port}")
+
     return socket
 
 def send_current_lists(data, request, connect_time):
@@ -137,7 +141,16 @@ def get_node_number():
     #request node number from central server
     num_request = {'method': 'connect', 'time' : current_time}
     socket.send_string(json.dumps(num_request))
-    response = json.loads(socket.recv_string())
+
+    try:
+        response = json.loads(socket.recv_string())
+    except zmq.Again:
+        print("Failed to get node number from central server.")
+        return None, current_time
+    
+    if 'error' in response:
+        print("Error from central server:", response['error'])
+        return None, current_time
 
     node_num = response.get('node_number')
     print(f"Assigned node number: {node_num}")
@@ -169,6 +182,10 @@ def start_ping(node_num, context, connect_time, ping_interval=5):
 
 if __name__ == "__main__":
     node_num, connect_time = get_node_number()
+
+    if node_num is None:
+        print("Node initialization failed. Exiting.")
+        sys.exit(1)
     
     context = zmq.Context()
     start_ping(node_num, context, connect_time, 1)

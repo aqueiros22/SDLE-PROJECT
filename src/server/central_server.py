@@ -33,16 +33,28 @@ def get_closest_node(hash, nodes):
     
 #falta fazer time_check para ver se node que retorna fica live ou é rejeitado
 def assign_node_id(context, current_nodes, rep_socket):
-    node_num = random.randint(0, 256)
-    
-    while(node_num in current_nodes.keys()):
-        node_num += random.randint(5, 10)
-        if(node_num > 256):
-            node_num -= 256
-            
-    socket = create_node_req(node_num, context)
+    max_nodes = 256
 
+    if(len(current_nodes) >= max_nodes):
+        rep_socket.send_string(json.dumps({"error": "ring_full"}))
+        return current_nodes, None
+
+    node_num = random.randint(0, max_nodes - 1)
+
+    attempts = 0
+    while(node_num in current_nodes.keys() and attempts < max_nodes):
+        node_num += random.randint(5, 10)
+        if(node_num >= max_nodes):
+            node_num -= max_nodes
+        attempts += 1
+    
+    if(attempts >= max_nodes):
+        rep_socket.send_string(json.dumps({"error": "ring_full"}))
+        return current_nodes, None
+
+    socket = create_node_req(node_num, context)
     current_nodes[node_num] = socket
+
     node_num_response = {"node_number": node_num}
     rep_socket.send_string(json.dumps(node_num_response))
         
@@ -52,6 +64,11 @@ def create_node_req(node, context):
     socket = context.socket(zmq.REQ)
     sock_port = 5557 + node
     socket.bind(f"tcp://localhost:{sock_port}")
+
+    #set recv timeout to avoid hanging, and drop messages on close
+    socket.setsockopt(zmq.RCVTIMEO, 2000)
+    socket.setsockopt(zmq.LINGER, 0)
+
     return socket
 
 #adds hash and reroutes to corresponding node
@@ -80,11 +97,27 @@ def node_get(message, current_nodes):
         
     for key, names in lists_by_hash.items():
         socket = current_nodes[key]
-        
-        socket.send_string(json.dumps({"subscribed_lists" : names}))
-        response = socket.recv_string()
-        
-        response = json.loads(response)
+
+        try:
+            socket.send_string(json.dumps({"subscribed_lists" : names}))
+        except Exception as e:
+            print(f"Error sending to node {key}: {e}")
+            continue
+
+        try:
+            response = socket.recv_string()
+        except zmq.Again:
+            print(f"Timeout receiving from node {key}")
+            continue
+        except Exception as e:
+            print(f"Error receiving from node {key}: {e}")
+            continue
+    
+        try:
+            response = json.loads(response)
+        except ValueError as e:
+            print(f"Error decoding JSON from node {key}: {e}")
+            continue
 
         to_ret += response.get('lists', [])
      
