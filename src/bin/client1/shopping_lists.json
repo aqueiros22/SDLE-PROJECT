@@ -1,0 +1,67 @@
+{
+    "c63bef09-6a31-436e-a152-7972f6f5a363": {
+        "name": "Frango",
+        "name_timestamp": 1765065994.5994897,
+        "items": {
+            "Coxa": {
+                "name": "Coxa",
+                "target": {
+                    "P": {
+                        "server_2": 5,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 2,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "target_qty": 9,
+                "acquired_qty": 6,
+                "timestamp": 1765367882.2446845
+            },
+            "Peito": {
+                "name": "Peito",
+                "target": {
+                    "P": {
+                        "server_2": 4,
+                        "43f7a1a3": 12
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 3,
+                        "43f7a1a3": 12
+                    },
+                    "N": {}
+                },
+                "target_qty": 16,
+                "acquired_qty": 15,
+                "timestamp": 1765367882.2447152
+            },
+            "Asa": {
+                "name": "Asa",
+                "target": {
+                    "P": {
+                        "43f7a1a3": 1,
+                        "be46c9e8": 2
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "be46c9e8": 2
+                    },
+                    "N": {}
+                },
+                "target_qty": 3,
+                "acquired_qty": 2,
+                "timestamp": 1765367882.2447374
+            }
+        }
+    }
+}

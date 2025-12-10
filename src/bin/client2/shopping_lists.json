@@ -1,0 +1,75 @@
+{
+    "c63bef09-6a31-436e-a152-7972f6f5a363": {
+        "name": "Frango",
+        "name_timestamp": 1765065994.5994897,
+        "items": {
+            "Coxa": {
+                "name": "Coxa",
+                "target": {
+                    "P": {
+                        "server_2": 5,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 2,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "target_qty": 9,
+                "acquired_qty": 6,
+                "timestamp": 1765369008.2308373
+            },
+            "Peito": {
+                "name": "Peito",
+                "target": {
+                    "P": {
+                        "server_2": 4,
+                        "43f7a1a3": 12,
+                        "e01fffd6": 2,
+                        "3a7b227d": 2
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 3,
+                        "43f7a1a3": 12,
+                        "e01fffd6": 2,
+                        "3a7b227d": 2
+                    },
+                    "N": {}
+                },
+                "target_qty": 20,
+                "acquired_qty": 19,
+                "timestamp": 1765369008.230812
+            },
+            "Asa": {
+                "name": "Asa",
+                "target": {
+                    "P": {
+                        "43f7a1a3": 1,
+                        "be46c9e8": 2,
+                        "e01fffd6": 1,
+                        "3a7b227d": 1
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "be46c9e8": 2,
+                        "e01fffd6": 1,
+                        "3a7b227d": 1
+                    },
+                    "N": {}
+                },
+                "target_qty": 5,
+                "acquired_qty": 4,
+                "timestamp": 1765369008.230862
+            }
+        }
+    }
+}

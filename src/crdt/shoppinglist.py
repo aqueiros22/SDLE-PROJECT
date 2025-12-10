@@ -159,32 +159,36 @@ class ShoppingListCRDT:
             if instance_id not in shopping_list.items:
                 shopping_list.items[instance_id] = ItemCRDT(item_name, shopping_list.replica_id)
 
-            # Apply quantities: represent server totals as a single replica contribution
-            target_qty = 0
-            acquired_qty = 0
+            # Check if full CRDT state is available
             if isinstance(item_data, dict):
-                target_qty = item_data.get("target_qty", 0)
-                acquired_qty = item_data.get("acquired_qty", 0)
-
-            if target_qty > 0:
-                try:
-                    server_replica = f"server_{replica_id}"
-                    shopping_list.items[instance_id].target.merge_state({
-                        'P': {server_replica: int(target_qty)},
-                        'N': {}
-                    })
-                except Exception:
-                    pass
-
-            if acquired_qty > 0:
-                try:
-                    server_replica = f"server_{replica_id}"
-                    shopping_list.items[instance_id].acquired.merge_state({
-                        'P': {server_replica: int(acquired_qty)},
-                        'N': {}
-                    })
-                except Exception:
-                    pass
+                target_state = item_data.get("target")
+                acquired_state = item_data.get("acquired")
+                
+                if isinstance(target_state, dict) and ('P' in target_state or 'N' in target_state):
+                    # Full CRDT state available - merge it
+                    shopping_list.items[instance_id].target.merge_state(target_state)
+                else:
+                    # Legacy format - use target_qty as a single replica contribution
+                    target_qty = item_data.get("target_qty", 0)
+                    if target_qty > 0:
+                        server_replica = f"server_{replica_id}"
+                        shopping_list.items[instance_id].target.merge_state({
+                            'P': {server_replica: int(target_qty)},
+                            'N': {}
+                        })
+                
+                if isinstance(acquired_state, dict) and ('P' in acquired_state or 'N' in acquired_state):
+                    # Full CRDT state available - merge it
+                    shopping_list.items[instance_id].acquired.merge_state(acquired_state)
+                else:
+                    # Legacy format - use acquired_qty as a single replica contribution
+                    acquired_qty = item_data.get("acquired_qty", 0)
+                    if acquired_qty > 0:
+                        server_replica = f"server_{replica_id}"
+                        shopping_list.items[instance_id].acquired.merge_state({
+                            'P': {server_replica: int(acquired_qty)},
+                            'N': {}
+                        })
         
         return shopping_list
 
@@ -196,13 +200,44 @@ class ShoppingListCRDT:
             "items": {}
         }
         
-        # Agregar items por nome (usando visible_items)
-        for item in self.visible_items():
-            result["items"][item["name"]] = {
-                "name": item["name"],
-                "target_qty": item["target"],
-                "acquired_qty": item["acquired"],
-                "timestamp": time.time()  # timestamp atual
+        # Include full CRDT state for proper merge
+        names = set(self.set.value())
+        for name in names:
+            ids = self.set.instance_ids(name)
+            
+            # Merge all PN-Counter states for this item name
+            merged_target_p = {}
+            merged_target_n = {}
+            merged_acquired_p = {}
+            merged_acquired_n = {}
+            
+            for iid in ids:
+                if iid in self.items:
+                    item = self.items[iid]
+                    # Merge target P
+                    for replica, val in item.target.P.items():
+                        merged_target_p[replica] = max(merged_target_p.get(replica, 0), val)
+                    # Merge target N
+                    for replica, val in item.target.N.items():
+                        merged_target_n[replica] = max(merged_target_n.get(replica, 0), val)
+                    # Merge acquired P
+                    for replica, val in item.acquired.P.items():
+                        merged_acquired_p[replica] = max(merged_acquired_p.get(replica, 0), val)
+                    # Merge acquired N
+                    for replica, val in item.acquired.N.items():
+                        merged_acquired_n[replica] = max(merged_acquired_n.get(replica, 0), val)
+            
+            # Compute values
+            target_value = sum(merged_target_p.values()) - sum(merged_target_n.values())
+            acquired_value = sum(merged_acquired_p.values()) - sum(merged_acquired_n.values())
+            
+            result["items"][name] = {
+                "name": name,
+                "target": {"P": merged_target_p, "N": merged_target_n},
+                "acquired": {"P": merged_acquired_p, "N": merged_acquired_n},
+                "target_qty": target_value,
+                "acquired_qty": acquired_value,
+                "timestamp": time.time()
             }
         
         return result

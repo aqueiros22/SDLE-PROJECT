@@ -6,12 +6,25 @@ import os
 import zmq
 import threading
 import time
+import sys
+
+# Add parent directory to path for CRDT imports
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+from crdt.pncounter import PNCounter
 
 class ShoppingListApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Shopping List - Collaborative")
+        
+        # Load or create unique replica ID for this client FIRST
+        self.replica_id = self._load_or_create_replica_id()
+        
+        # Update window title with replica ID
+        self.root.title(f"Shopping List - Collaborative")
+        
+        # Data file (each client runs in its own folder)
         self.data_file = "shopping_lists.json"
+        
         self.lists = self.load_data()
         self.current_list_id = None
         self.selected_item_id = None
@@ -32,6 +45,18 @@ class ShoppingListApp:
         
         # Handle window close
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+    
+    def _load_or_create_replica_id(self):
+   
+        import hashlib
+        import os as os_module
+        
+        # Create unique ID from: machine name + process ID + random component
+        unique_data = f"{os_module.getpid()}-{uuid.uuid4()}"
+        replica_id = hashlib.md5(unique_data.encode()).hexdigest()[:8]
+        
+        print(f"Client replica ID: {replica_id}")
+        return replica_id
 
     def load_data(self):
         if os.path.exists(self.data_file):
@@ -188,74 +213,126 @@ class ShoppingListApp:
             else:
                 self.conn_button.config(text="Connect")
     
+    def _merge_pn_counter(self, local_state, server_state):
+        """Merge two PN-Counter states. Takes max per replica for both P and N."""
+        if not local_state:
+            local_state = {'P': {}, 'N': {}}
+        if not server_state:
+            server_state = {'P': {}, 'N': {}}
+        
+        merged = {'P': dict(local_state.get('P', {})), 'N': dict(local_state.get('N', {}))}
+        
+        # Merge P (positive increments) - take max per replica
+        for replica, val in server_state.get('P', {}).items():
+            merged['P'][replica] = max(merged['P'].get(replica, 0), val)
+        
+        # Merge N (negative/decrements) - take max per replica
+        for replica, val in server_state.get('N', {}).items():
+            merged['N'][replica] = max(merged['N'].get(replica, 0), val)
+        
+        return merged
+    
+    def _compute_counter_value(self, state):
+        """Compute the value of a PN-Counter from its state."""
+        if not state:
+            return 0
+        p_sum = sum(state.get('P', {}).values())
+        n_sum = sum(state.get('N', {}).values())
+        return p_sum - n_sum
+    
     def _apply_server_state(self, response):
-        """Apply server state to local data."""
+        """Apply server state to local data using CRDT merge.
+        Uses PN-Counter merge: takes max per replica for both P and N components.
+        """
         server_lists = response.get('lists', [])
         
         for lst in server_lists:
             list_id = lst['id']
             state = lst['state']
             
-            # Converter formato CRDT para formato UI
-            converted_items = {}
+            # Get server items with full CRDT state
             server_items = state.get('items', {})
-            for item_id, item in server_items.items():
-                converted_items[item_id] = {
-                    'name': item.get('name'),
-                    'target_qty': item.get('target_qty', item.get('desired', 1)),
-                    'acquired_qty': item.get('acquired_qty', item.get('acquired', 0)),
-                    'timestamp': item.get('timestamp', 0)
-                }
             
             # Merge server state with local
             if list_id not in self.lists:
-                # New list from server
+                # New list from server - add it with converted items
+                converted_items = {}
+                for item_id, item in server_items.items():
+                    converted_items[item_id] = {
+                        'name': item.get('name'),
+                        'target': item.get('target', {'P': {}, 'N': {}}),
+                        'acquired': item.get('acquired', {'P': {}, 'N': {}}),
+                        'target_qty': item.get('target_qty', self._compute_counter_value(item.get('target'))),
+                        'acquired_qty': item.get('acquired_qty', self._compute_counter_value(item.get('acquired'))),
+                        'timestamp': item.get('timestamp', 0)
+                    }
                 self.lists[list_id] = {
                     'name': state.get('name', ''),
                     'name_timestamp': state.get('name_timestamp', 0),
                     'items': converted_items
                 }
             else:
-                # Merge existing list (LWW)
+                # Merge existing list using CRDT semantics
                 local_list = self.lists[list_id]
 
-                # Update name if server version is newer
+                # Update name using LWW (Last Writer Wins)
                 server_name_ts = state.get('name_timestamp', 0)
                 local_name_ts = local_list.get('name_timestamp', 0)
                 if server_name_ts > local_name_ts:
                     local_list['name'] = state.get('name', '')
                     local_list['name_timestamp'] = server_name_ts
 
-                # Merge items by matching names so we preserve local item IDs
+                # Merge items using CRDT
                 local_items = local_list.get('items', {})
 
-                # Build map from local name -> local key
-                name_to_key = {}
-                for k, v in local_items.items():
-                    try:
-                        name_to_key[v.get('name', k)] = k
-                    except Exception:
-                        name_to_key[str(k)] = k
+                # Build map from item name -> local key (to handle UUID keys)
+                name_to_local_key = {}
+                for local_key, local_item in local_items.items():
+                    item_name = local_item.get('name', local_key) if isinstance(local_item, dict) else local_key
+                    name_to_local_key[item_name] = local_key
 
-                for server_key, server_item in converted_items.items():
+                for server_key, server_item in server_items.items():
                     server_name = server_item.get('name', server_key)
-                    server_ts = server_item.get('timestamp', 0)
 
-                    if server_name in name_to_key:
-                        local_key = name_to_key[server_name]
-                        local_ts = local_items.get(local_key, {}).get('timestamp', 0)
-                        if server_ts > local_ts:
-                            # update quantities and timestamp only; keep local name immutable
-                            local_items[local_key].update({
-                                'target_qty': server_item.get('target_qty', local_items[local_key].get('target_qty', 1)),
-                                'acquired_qty': server_item.get('acquired_qty', local_items[local_key].get('acquired_qty', 0)),
-                                'timestamp': server_ts
-                            })
+                    # Check if item exists locally by name (not by key)
+                    if server_name in name_to_local_key:
+                        local_key = name_to_local_key[server_name]
+                        local_item = local_items[local_key]
+                        
+                        # Merge PN-Counter states
+                        merged_target = self._merge_pn_counter(
+                            local_item.get('target'),
+                            server_item.get('target')
+                        )
+                        merged_acquired = self._merge_pn_counter(
+                            local_item.get('acquired'),
+                            server_item.get('acquired')
+                        )
+                        
+                        # Remove old key if it was a UUID, use name as key
+                        if local_key != server_name:
+                            del local_items[local_key]
+                        
+                        # Update item with merged state (use name as key)
+                        local_items[server_name] = {
+                            'name': server_name,
+                            'target': merged_target,
+                            'acquired': merged_acquired,
+                            'target_qty': self._compute_counter_value(merged_target),
+                            'acquired_qty': self._compute_counter_value(merged_acquired),
+                            'timestamp': max(local_item.get('timestamp', 0), server_item.get('timestamp', 0))
+                        }
                     else:
-                        # no local match: only add server item if it contains a valid name
-                        # and if server_key doesn't already exist locally
-                        if server_item.get('name') and server_key not in local_items:
-                            local_items[server_key] = server_item
+                        # Item only on server - add it locally
+                        if server_item.get('name'):
+                            local_items[server_name] = {
+                                'name': server_name,
+                                'target': server_item.get('target', {'P': {}, 'N': {}}),
+                                'acquired': server_item.get('acquired', {'P': {}, 'N': {}}),
+                                'target_qty': server_item.get('target_qty', self._compute_counter_value(server_item.get('target'))),
+                                'acquired_qty': server_item.get('acquired_qty', self._compute_counter_value(server_item.get('acquired'))),
+                                'timestamp': server_item.get('timestamp', 0)
+                            }
 
                 local_list['items'] = local_items
         
@@ -297,6 +374,7 @@ class ShoppingListApp:
                     print(f"Listen error: {e}")
     
     def _handle_server_update(self, update):
+        """Handle incoming update from server using CRDT merge."""
         updated_lists = update.get('lists', [])
         
         for lst in updated_lists:
@@ -306,63 +384,88 @@ class ShoppingListApp:
             # Check if this is a list we're currently viewing
             is_current = (list_id == self.current_list_id)
             
-            # Apply the update
-            # Convert server items to UI-friendly format first
             server_items = state.get('items', {})
-            converted_items = {}
-            for item_id, item in server_items.items():
-                converted_items[item_id] = {
-                    'name': item.get('name'),
-                    'target_qty': item.get('target_qty', item.get('desired', 1)),
-                    'acquired_qty': item.get('acquired_qty', item.get('acquired', 0)),
-                    'timestamp': item.get('timestamp', 0)
-                }
 
             if list_id not in self.lists:
-                # New list
+                # New list from server - add it
+                converted_items = {}
+                for item_id, item in server_items.items():
+                    converted_items[item_id] = {
+                        'name': item.get('name'),
+                        'target': item.get('target', {'P': {}, 'N': {}}),
+                        'acquired': item.get('acquired', {'P': {}, 'N': {}}),
+                        'target_qty': item.get('target_qty', self._compute_counter_value(item.get('target'))),
+                        'acquired_qty': item.get('acquired_qty', self._compute_counter_value(item.get('acquired'))),
+                        'timestamp': item.get('timestamp', 0)
+                    }
                 self.lists[list_id] = {
                     'name': state.get('name', ''),
                     'name_timestamp': state.get('name_timestamp', 0),
                     'items': converted_items
                 }
                 if is_current:
-                    messagebox.showinfo("Update", "List updated by another user!")
+                    messagebox.showinfo("Update", "New list received from server!")
             else:
-                # Merge with local state (preserve local item keys by matching names)
+                # Merge with local state using CRDT semantics
                 local_list = self.lists[list_id]
 
-                # Update name if newer
-                if state.get('name_timestamp', 0) > local_list.get('name_timestamp', 0):
+                # Update name using LWW
+                server_name_ts = state.get('name_timestamp', 0)
+                local_name_ts = local_list.get('name_timestamp', 0)
+                if server_name_ts > local_name_ts:
                     local_list['name'] = state.get('name', '')
-                    local_list['name_timestamp'] = state.get('name_timestamp', 0)
+                    local_list['name_timestamp'] = server_name_ts
 
                 local_items = local_list.get('items', {})
-                name_to_key = {}
-                for k, v in local_items.items():
-                    try:
-                        name_to_key[v.get('name', k)] = k
-                    except Exception:
-                        name_to_key[str(k)] = k
 
-                for server_key, server_item in converted_items.items():
+                # Build map from item name -> local key (to handle UUID keys)
+                name_to_local_key = {}
+                for local_key, local_item in local_items.items():
+                    item_name = local_item.get('name', local_key) if isinstance(local_item, dict) else local_key
+                    name_to_local_key[item_name] = local_key
+
+                for server_key, server_item in server_items.items():
                     server_name = server_item.get('name', server_key)
-                    server_ts = server_item.get('timestamp', 0)
 
-                    if server_name in name_to_key:
-                        local_key = name_to_key[server_name]
-                        local_ts = local_items.get(local_key, {}).get('timestamp', 0)
-                        if server_ts > local_ts:
-                            # update quantities and timestamp only; keep local name immutable
-                            local_items[local_key].update({
-                                'target_qty': server_item.get('target_qty', local_items[local_key].get('target_qty', 1)),
-                                'acquired_qty': server_item.get('acquired_qty', local_items[local_key].get('acquired_qty', 0)),
-                                'timestamp': server_ts
-                            })
+                    # Check if item exists locally by name (not by key)
+                    if server_name in name_to_local_key:
+                        local_key = name_to_local_key[server_name]
+                        local_item = local_items[local_key]
+                        
+                        # Merge PN-Counter states
+                        merged_target = self._merge_pn_counter(
+                            local_item.get('target'),
+                            server_item.get('target')
+                        )
+                        merged_acquired = self._merge_pn_counter(
+                            local_item.get('acquired'),
+                            server_item.get('acquired')
+                        )
+                        
+                        # Remove old key if it was a UUID, use name as key
+                        if local_key != server_name:
+                            del local_items[local_key]
+                        
+                        # Update item with merged state (use name as key)
+                        local_items[server_name] = {
+                            'name': server_name,
+                            'target': merged_target,
+                            'acquired': merged_acquired,
+                            'target_qty': self._compute_counter_value(merged_target),
+                            'acquired_qty': self._compute_counter_value(merged_acquired),
+                            'timestamp': max(local_item.get('timestamp', 0), server_item.get('timestamp', 0))
+                        }
                     else:
-                        # no local match: only add server item if it contains a valid name
-                        # and if server_key doesn't already exist locally
-                        if server_item.get('name') and server_key not in local_items:
-                            local_items[server_key] = server_item
+                        # Item only on server - add it locally
+                        if server_item.get('name'):
+                            local_items[server_name] = {
+                                'name': server_name,
+                                'target': server_item.get('target', {'P': {}, 'N': {}}),
+                                'acquired': server_item.get('acquired', {'P': {}, 'N': {}}),
+                                'target_qty': server_item.get('target_qty', self._compute_counter_value(server_item.get('target'))),
+                                'acquired_qty': server_item.get('acquired_qty', self._compute_counter_value(server_item.get('acquired'))),
+                                'timestamp': server_item.get('timestamp', 0)
+                            }
 
                 local_list['items'] = local_items
 
@@ -563,9 +666,15 @@ class ShoppingListApp:
             messagebox.showerror("Error", f"Item '{item_name}' already exists in this list")
             return
         
-        # Use item name as key instead of UUID
+        # Create item with CRDT structure (PN-Counter state)
+        # Initial target = 1, acquired = 0
         self.lists[self.current_list_id]['items'][item_name] = {
             'name': item_name,
+            # CRDT state for target (P = positive increments, N = negative/decrements)
+            'target': {'P': {self.replica_id: 1}, 'N': {}},
+            # CRDT state for acquired
+            'acquired': {'P': {}, 'N': {}},
+            # Computed values for display
             'target_qty': 1,
             'acquired_qty': 0,
             'timestamp': time.time()
@@ -581,17 +690,45 @@ class ShoppingListApp:
         if not (self.current_list_id and self.selected_item_id):
             return
         try:
-            # Keep the existing name, only update quantities
-            current_item = self.lists[self.current_list_id]['items'][self.selected_item_id]
-            self.lists[self.current_list_id]['items'][self.selected_item_id] = {
-                'name': current_item['name'],  
-                'target_qty': int(self.target_qty_entry.get()),
-                'acquired_qty': int(self.acquired_qty_entry.get()),
-                'timestamp': time.time()
-            }
+            new_target = int(self.target_qty_entry.get())
+            new_acquired = int(self.acquired_qty_entry.get())
         except ValueError:
             messagebox.showerror("Error", "Quantities must be integers")
             return
+        
+        current_item = self.lists[self.current_list_id]['items'][self.selected_item_id]
+        old_target = current_item.get('target_qty', 0)
+        old_acquired = current_item.get('acquired_qty', 0)
+        
+        # Calculate deltas
+        target_delta = new_target - old_target
+        acquired_delta = new_acquired - old_acquired
+        
+        # Get or initialize CRDT state
+        target_state = current_item.get('target', {'P': {}, 'N': {}})
+        acquired_state = current_item.get('acquired', {'P': {}, 'N': {}})
+        
+        # Apply deltas to CRDT state using this replica's ID
+        if target_delta > 0:
+            target_state['P'][self.replica_id] = target_state['P'].get(self.replica_id, 0) + target_delta
+        elif target_delta < 0:
+            target_state['N'][self.replica_id] = target_state['N'].get(self.replica_id, 0) + abs(target_delta)
+        
+        if acquired_delta > 0:
+            acquired_state['P'][self.replica_id] = acquired_state['P'].get(self.replica_id, 0) + acquired_delta
+        elif acquired_delta < 0:
+            acquired_state['N'][self.replica_id] = acquired_state['N'].get(self.replica_id, 0) + abs(acquired_delta)
+        
+        # Update item with new CRDT state and computed values
+        self.lists[self.current_list_id]['items'][self.selected_item_id] = {
+            'name': current_item['name'],
+            'target': target_state,
+            'acquired': acquired_state,
+            'target_qty': new_target,
+            'acquired_qty': new_acquired,
+            'timestamp': time.time()
+        }
+        
         self.save_data()
         self.update_items_tree()
 

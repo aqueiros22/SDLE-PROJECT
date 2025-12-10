@@ -5,15 +5,70 @@
         "items": {
             "Peito": {
                 "name": "Peito",
-                "target_qty": 1,
-                "acquired_qty": 0,
-                "timestamp": 1765066440.1222782
+                "target": {
+                    "P": {
+                        "server_2": 4,
+                        "43f7a1a3": 12,
+                        "e01fffd6": 2,
+                        "3a7b227d": 2
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 3,
+                        "43f7a1a3": 12,
+                        "e01fffd6": 2,
+                        "3a7b227d": 2
+                    },
+                    "N": {}
+                },
+                "target_qty": 20,
+                "acquired_qty": 19,
+                "timestamp": 1765369008.2271001
             },
             "Coxa": {
                 "name": "Coxa",
-                "target_qty": 7,
-                "acquired_qty": 5,
-                "timestamp": 1765066440.1222832
+                "target": {
+                    "P": {
+                        "server_2": 5,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 2,
+                        "43f7a1a3": 4
+                    },
+                    "N": {}
+                },
+                "target_qty": 9,
+                "acquired_qty": 6,
+                "timestamp": 1765369008.2271214
+            },
+            "Asa": {
+                "name": "Asa",
+                "target": {
+                    "P": {
+                        "43f7a1a3": 1,
+                        "be46c9e8": 2,
+                        "e01fffd6": 1,
+                        "3a7b227d": 1
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "be46c9e8": 2,
+                        "e01fffd6": 1,
+                        "3a7b227d": 1
+                    },
+                    "N": {}
+                },
+                "target_qty": 5,
+                "acquired_qty": 4,
+                "timestamp": 1765369008.2271435
             }
         }
     }
