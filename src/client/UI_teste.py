@@ -70,9 +70,7 @@ class ShoppingListApp:
     def save_data(self):
         with open(self.data_file, 'w') as f:
             json.dump(self.lists, f, indent=4)
-        # Sync to server after saving locally
-        if self.server_connected:
-            self.sync_to_server()
+        # Note: Manual push/pull - no auto-sync
     
     def connect_to_server(self):
         try:
@@ -120,15 +118,16 @@ class ShoppingListApp:
     def get_followed_lists(self):
         return list(self.lists.keys())
     
-    def sync_to_server(self):
-        """Send local changes to server."""
+    def push_to_server(self):
+        """Push local changes to server without pulling."""
         if not self.server_connected:
+            messagebox.showwarning("Not Connected", "Please connect to server first")
             return
         
         try:
             current_time = time.time()
             
-            # Enviar cada lista individualmente com method 'push'
+            # Send each list individually with method 'push'
             for list_id, list_info in self.lists.items():
                 if 'name_timestamp' not in list_info:
                     list_info['name_timestamp'] = current_time
@@ -150,22 +149,43 @@ class ShoppingListApp:
                     'list': {'id': list_id, 'state': list_state}
                 }
                 self.sync_socket.send_string(json.dumps(request))
-                self.sync_socket.recv_string()  # Aguardar resposta
+                self.sync_socket.recv_string()  # Wait for response
             
-            # Obter listas atualizadas
+            print(f"Pushed changes to server")
+            messagebox.showinfo("Push Complete", "Local changes pushed to server")
+            
+        except zmq.error.Again:
+            print("Server timeout")
+            messagebox.showerror("Push Failed", "Server timeout")
+            self.server_connected = False
+        except Exception as e:
+            print(f"Push error: {e}")
+            messagebox.showerror("Push Failed", f"Error: {e}")
+    
+    def pull_from_server(self):
+        """Pull server state and merge without pushing local changes."""
+        if not self.server_connected:
+            messagebox.showwarning("Not Connected", "Please connect to server first")
+            return
+        
+        try:
+            # Get updated lists from server
             get_request = {'method': 'get', 'subscribed_lists': self.get_followed_lists()}
             self.sync_socket.send_string(json.dumps(get_request))
             response_str = self.sync_socket.recv_string()
             response = json.loads(response_str)
             
             self._apply_server_state(response)
-            print(f"Synced to server")
+            print(f"Pulled updates from server")
+            messagebox.showinfo("Pull Complete", "Server updates applied")
             
         except zmq.error.Again:
-            print("Server timeout - running in offline mode")
+            print("Server timeout")
+            messagebox.showerror("Pull Failed", "Server timeout")
             self.server_connected = False
         except Exception as e:
-            print(f"Sync error: {e}")
+            print(f"Pull error: {e}")
+            messagebox.showerror("Pull Failed", f"Error: {e}")
 
     def disconnect_from_server(self):
         """Disconnect from server and stop listener thread."""
@@ -212,6 +232,12 @@ class ShoppingListApp:
                 self.conn_button.config(text="Disconnect")
             else:
                 self.conn_button.config(text="Connect")
+        
+        # Enable/disable push and pull buttons
+        if getattr(self, 'push_button', None):
+            self.push_button.config(state=tk.NORMAL if self.server_connected else tk.DISABLED)
+        if getattr(self, 'pull_button', None):
+            self.pull_button.config(state=tk.NORMAL if self.server_connected else tk.DISABLED)
     
     def _merge_pn_counter(self, local_state, server_state):
         """Merge two PN-Counter states. Takes max per replica for both P and N."""
@@ -522,7 +548,14 @@ class ShoppingListApp:
         conn_frame = ttk.Frame(top)
         conn_frame.pack(side=tk.LEFT, padx=(10,0))
         self.conn_button = ttk.Button(conn_frame, text="Connect", command=self.toggle_connection)
-        self.conn_button.pack(side=tk.LEFT)
+        self.conn_button.pack(side=tk.LEFT, padx=2)
+        
+        # Push and Pull buttons
+        self.push_button = ttk.Button(conn_frame, text="Push", command=self.push_to_server, state=tk.DISABLED)
+        self.push_button.pack(side=tk.LEFT, padx=2)
+        self.pull_button = ttk.Button(conn_frame, text="Pull", command=self.pull_from_server, state=tk.DISABLED)
+        self.pull_button.pack(side=tk.LEFT, padx=2)
+        
         # ensure correct label
         self.update_connection_button()
 
