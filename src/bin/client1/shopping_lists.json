@@ -15,33 +15,36 @@
                 "acquired": {
                     "P": {
                         "server_2": 2,
-                        "43f7a1a3": 4
+                        "43f7a1a3": 4,
+                        "5833357c": 1
                     },
                     "N": {}
                 },
                 "target_qty": 9,
-                "acquired_qty": 6,
-                "timestamp": 1765367882.2446845
+                "acquired_qty": 7,
+                "timestamp": 1765378819.9294724
             },
             "Peito": {
                 "name": "Peito",
                 "target": {
                     "P": {
                         "server_2": 4,
-                        "43f7a1a3": 12
+                        "43f7a1a3": 12,
+                        "b4b2e849": 1
                     },
                     "N": {}
                 },
                 "acquired": {
                     "P": {
                         "server_2": 3,
-                        "43f7a1a3": 12
+                        "43f7a1a3": 12,
+                        "b4b2e849": 1
                     },
                     "N": {}
                 },
-                "target_qty": 16,
-                "acquired_qty": 15,
-                "timestamp": 1765367882.2447152
+                "target_qty": 17,
+                "acquired_qty": 16,
+                "timestamp": 1765378819.9294965
             },
             "Asa": {
                 "name": "Asa",
@@ -54,13 +57,14 @@
                 },
                 "acquired": {
                     "P": {
-                        "be46c9e8": 2
+                        "be46c9e8": 2,
+                        "b4b2e849": 1
                     },
                     "N": {}
                 },
                 "target_qty": 3,
-                "acquired_qty": 2,
-                "timestamp": 1765367882.2447374
+                "acquired_qty": 3,
+                "timestamp": 1765378819.9294896
             }
         }
     }

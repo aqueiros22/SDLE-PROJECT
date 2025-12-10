@@ -48,9 +48,9 @@ mkdir -p "$BIN_DIR/client3"
 # Change to bin directory for server/nodes
 cd "$BIN_DIR"
 
-# 1. Run server_teste.py
-echo "[1/$(($NUM_NODES + 4))] Starting server_teste.py..."
-python3 ../server/server_teste.py &
+# 1. Run central_server.py
+echo "[1/$(($NUM_NODES + 4))] Starting central_server.py..."
+python3 ../server/central_server.py &
 PIDS+=($!)
 sleep 1
 
@@ -79,15 +79,7 @@ cd "$BIN_DIR/client2"
 python3 ../../client/UI_teste.py &
 PIDS+=($!)
 
-sleep 1
 
-# 5. Run third UI_teste.py in client3 folder
-echo "[$(($NUM_NODES + 4))/$(($NUM_NODES + 4))] Starting UI_teste.py (client 3)..."
-cd "$BIN_DIR/client3"
-python3 ../../client/UI_teste.py &
-PIDS+=($!)
-
-sleep 2
 echo ""
 echo "=========================================="
 echo "  System started successfully!"

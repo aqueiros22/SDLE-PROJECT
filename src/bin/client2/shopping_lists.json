@@ -15,13 +15,14 @@
                 "acquired": {
                     "P": {
                         "server_2": 2,
-                        "43f7a1a3": 4
+                        "43f7a1a3": 4,
+                        "5833357c": 1
                     },
                     "N": {}
                 },
                 "target_qty": 9,
-                "acquired_qty": 6,
-                "timestamp": 1765369008.2308373
+                "acquired_qty": 7,
+                "timestamp": 1765378813.35571
             },
             "Peito": {
                 "name": "Peito",
@@ -29,8 +30,7 @@
                     "P": {
                         "server_2": 4,
                         "43f7a1a3": 12,
-                        "e01fffd6": 2,
-                        "3a7b227d": 2
+                        "b4b2e849": 1
                     },
                     "N": {}
                 },
@@ -38,37 +38,32 @@
                     "P": {
                         "server_2": 3,
                         "43f7a1a3": 12,
-                        "e01fffd6": 2,
-                        "3a7b227d": 2
+                        "b4b2e849": 1
                     },
                     "N": {}
                 },
-                "target_qty": 20,
-                "acquired_qty": 19,
-                "timestamp": 1765369008.230812
+                "target_qty": 17,
+                "acquired_qty": 16,
+                "timestamp": 1765378813.3557575
             },
             "Asa": {
                 "name": "Asa",
                 "target": {
                     "P": {
                         "43f7a1a3": 1,
-                        "be46c9e8": 2,
-                        "e01fffd6": 1,
-                        "3a7b227d": 1
+                        "be46c9e8": 2
                     },
                     "N": {}
                 },
                 "acquired": {
                     "P": {
-                        "be46c9e8": 2,
-                        "e01fffd6": 1,
-                        "3a7b227d": 1
+                        "be46c9e8": 2
                     },
                     "N": {}
                 },
-                "target_qty": 5,
-                "acquired_qty": 4,
-                "timestamp": 1765369008.230862
+                "target_qty": 3,
+                "acquired_qty": 2,
+                "timestamp": 1765378813.3557384
             }
         }
     }
