@@ -1,0 +1,35 @@
+{
+    "362895fc-3cba-48f6-b5a1-40helluwhate2e3fa": {
+        "name": "New List",
+        "name_timestamp": 1764330800.0105674,
+        "items": {
+            "63ba358a-b401-4063-aed7-422013d1df65": {
+                "target_qty": 4,
+                "acquired_qty": 0,
+                "timestamp": 1765314066.426961
+            }
+        }
+    },
+    "362895fc-3cba-48f6-b5a1-40hellowhate2e3fa": {
+        "name": "New List",
+        "name_timestamp": 1764330800.0105674,
+        "items": {
+            "63ba358a-b401-4063-aed7-422013d1df65": {
+                "target_qty": 2,
+                "acquired_qty": 0,
+                "timestamp": 1765314066.426961
+            }
+        }
+    },
+    "362895fc-3cba-48f6-b5a1-40hellowowe2e3fa": {
+        "name": "New List",
+        "name_timestamp": 1764330800.0105674,
+        "items": {
+            "63ba358a-b401-4063-aed7-422013d1df65": {
+                "target_qty": 22,
+                "acquired_qty": 0,
+                "timestamp": 1765314066.426961
+            }
+        }
+    }
+}

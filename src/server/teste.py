@@ -34,7 +34,7 @@ def build_message(lists, subscribed_lists):
 def main():
     # Example stored lists data
     lists = {
-        "362895fc-3cba-48f6-b5a1-40helluwhate2e3fa": {
+        "362895fc-3cba-48f6-b5a1-40hellowowe2e3fa": {
             "name": "New List",
             "name_timestamp": 1764330800.0105674,
             "items": {
