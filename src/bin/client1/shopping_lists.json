@@ -20,7 +20,7 @@
                 },
                 "target_qty": 5,
                 "acquired_qty": 1,
-                "timestamp": 1765381584.5998888
+                "timestamp": 1765382189.9827785
             },
             "teste": {
                 "name": "teste",
@@ -36,7 +36,7 @@
                 },
                 "target_qty": 1,
                 "acquired_qty": 0,
-                "timestamp": 1765381584.599928
+                "timestamp": 1765382189.9826927
             },
             "Coxa": {
                 "name": "Coxa",
@@ -66,7 +66,7 @@
                 },
                 "target_qty": 9,
                 "acquired_qty": 5,
-                "timestamp": 1765381591.9547725
+                "timestamp": 1765382189.9828372
             },
             "Peito": {
                 "name": "Peito",
@@ -94,7 +94,7 @@
                 },
                 "target_qty": 17,
                 "acquired_qty": 15,
-                "timestamp": 1765381584.600099
+                "timestamp": 1765382189.9827557
             },
             "Asa": {
                 "name": "Asa",
@@ -122,7 +122,31 @@
                 },
                 "target_qty": 2,
                 "acquired_qty": 3,
-                "timestamp": 1765381584.6001656
+                "timestamp": 1765382189.9828076
+            }
+        }
+    },
+    "49315e89-716e-4d24-b4e2-b1d0da578f18": {
+        "name": "Melancia",
+        "name_timestamp": 1765382072.741477,
+        "items": {
+            "Teste": {
+                "name": "Teste",
+                "target": {
+                    "P": {
+                        "9804e4d9": 1
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "5e59d26c": 1
+                    },
+                    "N": {}
+                },
+                "target_qty": 1,
+                "acquired_qty": 1,
+                "timestamp": 1765382204.3492677
             }
         }
     }

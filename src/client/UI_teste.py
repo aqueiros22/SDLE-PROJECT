@@ -672,6 +672,11 @@ class ShoppingListApp:
 
     def join_list(self):
         list_id = self.list_id_entry.get().strip()
+        if not list_id:
+            messagebox.showerror("Error", "Please enter a List ID")
+            return
+            
+        # If list already exists locally, just select it
         if list_id in self.lists:
             self.current_list_id = list_id
             self.update_ui()
@@ -680,8 +685,72 @@ class ShoppingListApp:
             if self.current_list_id in list_ids:
                 current_index = list_ids.index(self.current_list_id)
                 self.lists_listbox.selection_set(current_index)
-        else:
-            messagebox.showerror("Error", "List ID not found locally. Try syncing with server first.")
+            return
+        
+        # List not found locally - try to fetch from server
+        if not self.server_connected:
+            messagebox.showerror("Error", "List not found locally. Connect to server to fetch remote lists.")
+            return
+        
+        try:
+            # Request the specific list from server
+            get_request = {'method': 'get', 'subscribed_lists': [list_id]}
+            self.sync_socket.send_string(json.dumps(get_request))
+            response_str = self.sync_socket.recv_string()
+            response = json.loads(response_str)
+            
+            server_lists = response.get('lists', [])
+            
+            # Check if server has this list
+            found_list = None
+            for lst in server_lists:
+                if lst['id'] == list_id:
+                    found_list = lst
+                    break
+            
+            if not found_list:
+                messagebox.showerror("Error", f"List ID '{list_id}' not found on server.")
+                return
+            
+            # Add the list locally
+            state = found_list['state']
+            server_items = state.get('items', {})
+            
+            converted_items = {}
+            for item_id, item in server_items.items():
+                converted_items[item_id] = {
+                    'name': item.get('name'),
+                    'target': item.get('target', {'P': {}, 'N': {}}),
+                    'acquired': item.get('acquired', {'P': {}, 'N': {}}),
+                    'target_qty': item.get('target_qty', self._compute_counter_value(item.get('target'))),
+                    'acquired_qty': item.get('acquired_qty', self._compute_counter_value(item.get('acquired'))),
+                    'timestamp': item.get('timestamp', 0)
+                }
+            
+            self.lists[list_id] = {
+                'name': state.get('name', ''),
+                'name_timestamp': state.get('name_timestamp', 0),
+                'items': converted_items
+            }
+            
+            self.save_data()
+            
+            # Select the newly joined list
+            self.current_list_id = list_id
+            self.update_ui()
+            
+            # Auto-select in sidebar
+            list_ids = list(self.lists.keys())
+            if self.current_list_id in list_ids:
+                current_index = list_ids.index(self.current_list_id)
+                self.lists_listbox.selection_set(current_index)
+            
+            messagebox.showinfo("Success", f"Joined list '{state.get('name', list_id)}' from server")
+            
+        except zmq.error.Again:
+            messagebox.showerror("Error", "Server timeout. Please try again.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to fetch list from server: {e}")
 
     # Item management
     def add_item(self):
