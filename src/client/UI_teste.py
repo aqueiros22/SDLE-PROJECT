@@ -266,9 +266,62 @@ class ShoppingListApp:
         n_sum = sum(state.get('N', {}).values())
         return p_sum - n_sum
     
+    def _merge_item_with_timestamps(self, local_item, server_item):
+        """Merge two items considering timestamps for removal logic."""
+        
+        # Merge PN-Counter states
+        merged_target = self._merge_pn_counter(
+            local_item.get('target'),
+            server_item.get('target')
+        )
+        merged_acquired = self._merge_pn_counter(
+            local_item.get('acquired'),
+            server_item.get('acquired')
+        )
+        
+        # Merge timestamps
+        local_created = local_item.get('created_at', 0)
+        server_created = server_item.get('created_at', 0)
+        # Usar o mais antigo (primeiro a criar)
+        merged_created = min(local_created, server_created) if local_created and server_created else (local_created or server_created)
+        
+        local_removed = local_item.get('removed_at')
+        server_removed = server_item.get('removed_at')
+        # Usar o mais recente se existir
+        if local_removed and server_removed:
+            merged_removed = max(local_removed, server_removed)
+        else:
+            merged_removed = local_removed or server_removed
+        
+        local_modified = local_item.get('last_modified', 0)
+        server_modified = server_item.get('last_modified', 0)
+        merged_modified = max(local_modified, server_modified)
+        
+        return {
+            'name': local_item.get('name') or server_item.get('name'),
+            'target': merged_target,
+            'acquired': merged_acquired,
+            'target_qty': self._compute_counter_value(merged_target),
+            'acquired_qty': self._compute_counter_value(merged_acquired),
+            'created_at': merged_created,
+            'removed_at': merged_removed,
+            'last_modified': merged_modified,
+            'timestamp': max(local_item.get('timestamp', 0), server_item.get('timestamp', 0))
+        }
+    
+    def _is_item_visible(self, item):
+        """Check if an item should be visible (not removed or edited after removal)."""
+        removed_at = item.get('removed_at')
+        if removed_at is None:
+            return True
+        last_modified = item.get('last_modified', 0)
+        # Item is visible if it was modified after being removed
+        return last_modified > removed_at
+    
     def _apply_server_state(self, response):
         """Apply server state to local data using CRDT merge.
         Uses PN-Counter merge: takes max per replica for both P and N components.
+        Handles item removal with timestamps.
         """
         server_lists = response.get('lists', [])
         
@@ -290,6 +343,9 @@ class ShoppingListApp:
                         'acquired': item.get('acquired', {'P': {}, 'N': {}}),
                         'target_qty': item.get('target_qty', self._compute_counter_value(item.get('target'))),
                         'acquired_qty': item.get('acquired_qty', self._compute_counter_value(item.get('acquired'))),
+                        'created_at': item.get('created_at', time.time()),
+                        'removed_at': item.get('removed_at'),
+                        'last_modified': item.get('last_modified', time.time()),
                         'timestamp': item.get('timestamp', 0)
                     }
                 self.lists[list_id] = {
@@ -319,35 +375,23 @@ class ShoppingListApp:
 
                 for server_key, server_item in server_items.items():
                     server_name = server_item.get('name', server_key)
+                    server_created = server_item.get('created_at', 0)
 
                     # Check if item exists locally by name (not by key)
                     if server_name in name_to_local_key:
                         local_key = name_to_local_key[server_name]
                         local_item = local_items[local_key]
+                        local_created = local_item.get('created_at', 0)
                         
-                        # Merge PN-Counter states
-                        merged_target = self._merge_pn_counter(
-                            local_item.get('target'),
-                            server_item.get('target')
-                        )
-                        merged_acquired = self._merge_pn_counter(
-                            local_item.get('acquired'),
-                            server_item.get('acquired')
-                        )
+                        # Always merge CRDT states (PN-Counters)
+                        # Even if created_at differs, we merge the counters and timestamps
+                        merged_item = self._merge_item_with_timestamps(local_item, server_item)
                         
                         # Remove old key if it was a UUID, use name as key
                         if local_key != server_name:
                             del local_items[local_key]
                         
-                        # Update item with merged state (use name as key)
-                        local_items[server_name] = {
-                            'name': server_name,
-                            'target': merged_target,
-                            'acquired': merged_acquired,
-                            'target_qty': self._compute_counter_value(merged_target),
-                            'acquired_qty': self._compute_counter_value(merged_acquired),
-                            'timestamp': max(local_item.get('timestamp', 0), server_item.get('timestamp', 0))
-                        }
+                        local_items[server_name] = merged_item
                     else:
                         # Item only on server - add it locally
                         if server_item.get('name'):
@@ -357,6 +401,9 @@ class ShoppingListApp:
                                 'acquired': server_item.get('acquired', {'P': {}, 'N': {}}),
                                 'target_qty': server_item.get('target_qty', self._compute_counter_value(server_item.get('target'))),
                                 'acquired_qty': server_item.get('acquired_qty', self._compute_counter_value(server_item.get('acquired'))),
+                                'created_at': server_item.get('created_at', time.time()),
+                                'removed_at': server_item.get('removed_at'),
+                                'last_modified': server_item.get('last_modified', time.time()),
                                 'timestamp': server_item.get('timestamp', 0)
                             }
 
@@ -422,6 +469,9 @@ class ShoppingListApp:
                         'acquired': item.get('acquired', {'P': {}, 'N': {}}),
                         'target_qty': item.get('target_qty', self._compute_counter_value(item.get('target'))),
                         'acquired_qty': item.get('acquired_qty', self._compute_counter_value(item.get('acquired'))),
+                        'created_at': item.get('created_at', time.time()),
+                        'removed_at': item.get('removed_at'),
+                        'last_modified': item.get('last_modified', time.time()),
                         'timestamp': item.get('timestamp', 0)
                     }
                 self.lists[list_id] = {
@@ -452,35 +502,23 @@ class ShoppingListApp:
 
                 for server_key, server_item in server_items.items():
                     server_name = server_item.get('name', server_key)
+                    server_created = server_item.get('created_at', 0)
 
                     # Check if item exists locally by name (not by key)
                     if server_name in name_to_local_key:
                         local_key = name_to_local_key[server_name]
                         local_item = local_items[local_key]
+                        local_created = local_item.get('created_at', 0)
                         
-                        # Merge PN-Counter states
-                        merged_target = self._merge_pn_counter(
-                            local_item.get('target'),
-                            server_item.get('target')
-                        )
-                        merged_acquired = self._merge_pn_counter(
-                            local_item.get('acquired'),
-                            server_item.get('acquired')
-                        )
+                        # Always merge CRDT states (PN-Counters)
+                        # Even if created_at differs, we merge the counters and timestamps
+                        merged_item = self._merge_item_with_timestamps(local_item, server_item)
                         
                         # Remove old key if it was a UUID, use name as key
                         if local_key != server_name:
                             del local_items[local_key]
                         
-                        # Update item with merged state (use name as key)
-                        local_items[server_name] = {
-                            'name': server_name,
-                            'target': merged_target,
-                            'acquired': merged_acquired,
-                            'target_qty': self._compute_counter_value(merged_target),
-                            'acquired_qty': self._compute_counter_value(merged_acquired),
-                            'timestamp': max(local_item.get('timestamp', 0), server_item.get('timestamp', 0))
-                        }
+                        local_items[server_name] = merged_item
                     else:
                         # Item only on server - add it locally
                         if server_item.get('name'):
@@ -490,6 +528,9 @@ class ShoppingListApp:
                                 'acquired': server_item.get('acquired', {'P': {}, 'N': {}}),
                                 'target_qty': server_item.get('target_qty', self._compute_counter_value(server_item.get('target'))),
                                 'acquired_qty': server_item.get('acquired_qty', self._compute_counter_value(server_item.get('acquired'))),
+                                'created_at': server_item.get('created_at', time.time()),
+                                'removed_at': server_item.get('removed_at'),
+                                'last_modified': server_item.get('last_modified', time.time()),
                                 'timestamp': server_item.get('timestamp', 0)
                             }
 
@@ -763,13 +804,16 @@ class ShoppingListApp:
         if not item_name:
             item_name = "New Item"
         
-        # Check if item with same name already exists
-        if item_name in self.lists[self.current_list_id]['items']:
+        current_time = time.time()
+        
+        # Check if item with same name already exists and is visible
+        existing_item = self.lists[self.current_list_id]['items'].get(item_name)
+        if existing_item and self._is_item_visible(existing_item):
             messagebox.showerror("Error", f"Item '{item_name}' already exists in this list")
             return
         
-        # Create item with CRDT structure (PN-Counter state)
-        # Initial target = 1, acquired = 0
+        # Create new item (even if there's a removed item with same name)
+        # New created_at ensures it's treated as a new item
         self.lists[self.current_list_id]['items'][item_name] = {
             'name': item_name,
             # CRDT state for target (P = positive increments, N = negative/decrements)
@@ -779,7 +823,10 @@ class ShoppingListApp:
             # Computed values for display
             'target_qty': 1,
             'acquired_qty': 0,
-            'timestamp': time.time()
+            'created_at': current_time,
+            'removed_at': None,
+            'last_modified': current_time,
+            'timestamp': current_time
         }
         
         # Clear the entry field after adding
@@ -822,13 +869,17 @@ class ShoppingListApp:
             acquired_state['N'][self.replica_id] = acquired_state['N'].get(self.replica_id, 0) + abs(acquired_delta)
         
         # Update item with new CRDT state and computed values
+        current_time = time.time()
         self.lists[self.current_list_id]['items'][self.selected_item_id] = {
             'name': current_item['name'],
             'target': target_state,
             'acquired': acquired_state,
             'target_qty': new_target,
             'acquired_qty': new_acquired,
-            'timestamp': time.time()
+            'created_at': current_item.get('created_at', current_time),
+            'removed_at': current_item.get('removed_at'),  # Preserve removal state
+            'last_modified': current_time,  # Update modification time
+            'timestamp': current_time
         }
         
         self.save_data()
@@ -837,7 +888,14 @@ class ShoppingListApp:
     def delete_item(self):
         if not (self.current_list_id and self.selected_item_id):
             return
-        del self.lists[self.current_list_id]['items'][self.selected_item_id]
+        
+        # Mark item as removed instead of deleting (tombstone)
+        current_item = self.lists[self.current_list_id]['items'].get(self.selected_item_id)
+        if current_item:
+            current_time = time.time()
+            current_item['removed_at'] = current_time
+            # Don't update last_modified here - we want removal to win unless there's a later edit
+        
         self.save_data()
         self.update_items_tree()
         self.clear_edit_fields()
@@ -948,6 +1006,10 @@ class ShoppingListApp:
         self.items_tree.delete(*self.items_tree.get_children())
         if self.current_list_id:
             for item_id, item in self.lists[self.current_list_id]['items'].items():
+                # Filter out removed items
+                if not self._is_item_visible(item):
+                    continue
+                
                 # Support both local UI format and server CRDT format
                 name = item.get('name')
                 acquired = item.get('acquired_qty', item.get('acquired', 0))
@@ -957,10 +1019,12 @@ class ShoppingListApp:
                     name, acquired, target
                 ))
             
-            # Restaurar a seleção se o item ainda existir
+            # Restaurar a seleção se o item ainda existir e estiver visível
             if current_selection and current_selection in self.lists[self.current_list_id]['items']:
-                self.items_tree.selection_set(current_selection)
-                self.items_tree.focus(current_selection)
+                item = self.lists[self.current_list_id]['items'][current_selection]
+                if self._is_item_visible(item):
+                    self.items_tree.selection_set(current_selection)
+                    self.items_tree.focus(current_selection)
 
 if __name__ == "__main__":
     root = tk.Tk()

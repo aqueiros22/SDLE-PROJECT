@@ -31,7 +31,10 @@
                 },
                 "target_qty": 9,
                 "acquired_qty": 5,
-                "timestamp": 1765382214.4134948
+                "created_at": 1765545350.2497666,
+                "removed_at": null,
+                "last_modified": 1765545350.2497666,
+                "timestamp": 1765547895.0613832
             },
             "Peito": {
                 "name": "Peito",
@@ -59,7 +62,10 @@
                 },
                 "target_qty": 17,
                 "acquired_qty": 15,
-                "timestamp": 1765382214.4134448
+                "created_at": 1765545350.2497532,
+                "removed_at": null,
+                "last_modified": 1765545350.2497532,
+                "timestamp": 1765547895.061408
             },
             "Asa": {
                 "name": "Asa",
@@ -87,23 +93,10 @@
                 },
                 "target_qty": 2,
                 "acquired_qty": 3,
-                "timestamp": 1765382214.4134746
-            },
-            "teste": {
-                "name": "teste",
-                "target": {
-                    "P": {
-                        "2500916f": 1
-                    },
-                    "N": {}
-                },
-                "acquired": {
-                    "P": {},
-                    "N": {}
-                },
-                "target_qty": 1,
-                "acquired_qty": 0,
-                "timestamp": 1765382214.41342
+                "created_at": 1765545350.249763,
+                "removed_at": null,
+                "last_modified": 1765545350.2497633,
+                "timestamp": 1765547895.0613525
             },
             "abc": {
                 "name": "abc",
@@ -122,7 +115,32 @@
                 },
                 "target_qty": 5,
                 "acquired_qty": 1,
-                "timestamp": 1765382214.4134579
+                "created_at": 1765545350.2497606,
+                "removed_at": null,
+                "last_modified": 1765545350.2497606,
+                "timestamp": 1765547895.0614245
+            },
+            "teste": {
+                "name": "teste",
+                "target": {
+                    "P": {
+                        "c3178eb0": 1,
+                        "2500916f": 1,
+                        "21582392": 1,
+                        "a87d0800": 1
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {},
+                    "N": {}
+                },
+                "target_qty": 4,
+                "acquired_qty": 0,
+                "created_at": 1765545350.2497454,
+                "removed_at": 1765546020.9081876,
+                "last_modified": 1765546044.798784,
+                "timestamp": 1765547895.061314
             }
         }
     },
@@ -146,7 +164,10 @@
                 },
                 "target_qty": 1,
                 "acquired_qty": 1,
-                "timestamp": 1765382214.4135187
+                "created_at": 1765545350.2497797,
+                "removed_at": null,
+                "last_modified": 1765545350.2497797,
+                "timestamp": 1765547895.0614536
             }
         }
     }

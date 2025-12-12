@@ -7,7 +7,10 @@
                 "name": "teste",
                 "target": {
                     "P": {
-                        "2500916f": 1
+                        "2500916f": 1,
+                        "c3178eb0": 1,
+                        "21582392": 1,
+                        "a87d0800": 1
                     },
                     "N": {}
                 },
@@ -15,56 +18,12 @@
                     "P": {},
                     "N": {}
                 },
-                "target_qty": 1,
+                "target_qty": 4,
                 "acquired_qty": 0,
-                "timestamp": 1765382208.6621664
-            },
-            "Peito": {
-                "name": "Peito",
-                "target": {
-                    "P": {
-                        "server_2": 4,
-                        "43f7a1a3": 12,
-                        "b4b2e849": 1
-                    },
-                    "N": {}
-                },
-                "acquired": {
-                    "P": {
-                        "server_2": 3,
-                        "43f7a1a3": 12,
-                        "b4b2e849": 1,
-                        "6a4d5c30": 4,
-                        "2500916f": 2
-                    },
-                    "N": {
-                        "2f2db830": 1,
-                        "2500916f": 3,
-                        "0536992f": 3
-                    }
-                },
-                "target_qty": 17,
-                "acquired_qty": 15,
-                "timestamp": 1765382208.6621826
-            },
-            "abc": {
-                "name": "abc",
-                "target": {
-                    "P": {
-                        "6a4d5c30": 3,
-                        "2500916f": 2
-                    },
-                    "N": {}
-                },
-                "acquired": {
-                    "P": {
-                        "2500916f": 1
-                    },
-                    "N": {}
-                },
-                "target_qty": 5,
-                "acquired_qty": 1,
-                "timestamp": 1765382208.6621914
+                "created_at": 1765545350.2497454,
+                "removed_at": 1765546020.9081876,
+                "last_modified": 1765546044.798784,
+                "timestamp": 1765547892.6114593
             },
             "Asa": {
                 "name": "Asa",
@@ -92,7 +51,10 @@
                 },
                 "target_qty": 2,
                 "acquired_qty": 3,
-                "timestamp": 1765382208.6622024
+                "created_at": 1765545350.249763,
+                "removed_at": null,
+                "last_modified": 1765545350.2497633,
+                "timestamp": 1765547892.6114652
             },
             "Coxa": {
                 "name": "Coxa",
@@ -122,7 +84,63 @@
                 },
                 "target_qty": 9,
                 "acquired_qty": 5,
-                "timestamp": 1765382208.662216
+                "created_at": 1765545350.2497666,
+                "removed_at": null,
+                "last_modified": 1765545350.2497666,
+                "timestamp": 1765547892.6114714
+            },
+            "Peito": {
+                "name": "Peito",
+                "target": {
+                    "P": {
+                        "server_2": 4,
+                        "43f7a1a3": 12,
+                        "b4b2e849": 1
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "server_2": 3,
+                        "43f7a1a3": 12,
+                        "b4b2e849": 1,
+                        "6a4d5c30": 4,
+                        "2500916f": 2
+                    },
+                    "N": {
+                        "2f2db830": 1,
+                        "2500916f": 3,
+                        "0536992f": 3
+                    }
+                },
+                "target_qty": 17,
+                "acquired_qty": 15,
+                "created_at": 1765545350.2497532,
+                "removed_at": null,
+                "last_modified": 1765545350.2497532,
+                "timestamp": 1765547892.6114771
+            },
+            "abc": {
+                "name": "abc",
+                "target": {
+                    "P": {
+                        "6a4d5c30": 3,
+                        "2500916f": 2
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "2500916f": 1
+                    },
+                    "N": {}
+                },
+                "target_qty": 5,
+                "acquired_qty": 1,
+                "created_at": 1765545350.2497606,
+                "removed_at": null,
+                "last_modified": 1765545350.2497606,
+                "timestamp": 1765547892.6114807
             }
         }
     },
@@ -144,7 +162,10 @@
                 },
                 "target_qty": 1,
                 "acquired_qty": 0,
-                "timestamp": 1765382208.6622288
+                "created_at": 1765545350.249775,
+                "removed_at": null,
+                "last_modified": 1765545350.2497752,
+                "timestamp": 1765547892.6114845
             }
         }
     },
@@ -168,7 +189,10 @@
                 },
                 "target_qty": 1,
                 "acquired_qty": 1,
-                "timestamp": 1765382208.662239
+                "created_at": 1765545350.2497797,
+                "removed_at": null,
+                "last_modified": 1765545350.2497797,
+                "timestamp": 1765547892.6114867
             }
         }
     }

@@ -28,8 +28,11 @@ class ShoppingListCRDT:
         if not name:
             return
         self.set.remove(name)
-        # Nota: não removemos do self.items para permitir merge posterior
-        # Os items ficam como "tombstones" e visible_items() filtra-os
+        # Marcar os items como removidos com timestamp
+        ids = self.set.adds.get(name, set())
+        for iid in ids:
+            if iid in self.items:
+                self.items[iid].mark_removed()
 
     def increment_target(self, name, amount=1):
         # Incrementa o target de todas as instâncias visíveis de um item.
@@ -84,11 +87,12 @@ class ShoppingListCRDT:
                 # criar ItemCRDT com o nome do estado recebido
                 incoming_name = ist.get("name", "") if isinstance(ist, dict) else ""
                 self.items[iid] = ItemCRDT(incoming_name, self.replica_id)
-            # mesclar estado do item (contadores)
+            # mesclar estado do item (contadores e timestamps)
             self.items[iid].merge_state(ist)
 
     def visible_items(self):
         # Devolve lista agregada por nome: soma counters de instâncias com o mesmo nome.
+        # Exclui items que foram removidos e não tiveram edições posteriores.
         result = []
         names = set(self.set.value())
         
@@ -96,18 +100,24 @@ class ShoppingListCRDT:
             ids = self.set.instance_ids(name)
             total_target = 0
             total_acquired = 0
+            any_visible = False
             
             for iid in ids:
                 if iid in self.items:
-                    total_target += self.items[iid].target.value()
-                    total_acquired += self.items[iid].acquired.value()
+                    item = self.items[iid]
+                    # Verificar se o item não foi removido ou foi editado após remoção
+                    if not item.is_removed():
+                        total_target += item.target.value()
+                        total_acquired += item.acquired.value()
+                        any_visible = True
             
-            result.append({
-                "name": name,
-                "target": total_target,
-                "acquired": total_acquired,
-                "done": total_acquired >= total_target,
-            })
+            if any_visible:
+                result.append({
+                    "name": name,
+                    "target": total_target,
+                    "acquired": total_acquired,
+                    "done": total_acquired >= total_target,
+                })
         
         return result
 
@@ -119,11 +129,18 @@ class ShoppingListCRDT:
         ids = self.set.instance_ids(name)
         total_target = 0
         total_acquired = 0
+        any_visible = False
         
         for iid in ids:
             if iid in self.items:
-                total_target += self.items[iid].target.value()
-                total_acquired += self.items[iid].acquired.value()
+                item = self.items[iid]
+                if not item.is_removed():
+                    total_target += item.target.value()
+                    total_acquired += item.acquired.value()
+                    any_visible = True
+        
+        if not any_visible:
+            return None
         
         return {
             "name": name,
@@ -189,6 +206,14 @@ class ShoppingListCRDT:
                             'P': {server_replica: int(acquired_qty)},
                             'N': {}
                         })
+                
+                # Merge timestamp fields
+                if 'created_at' in item_data:
+                    shopping_list.items[instance_id].created_at = item_data['created_at']
+                if 'removed_at' in item_data:
+                    shopping_list.items[instance_id].removed_at = item_data['removed_at']
+                if 'last_modified' in item_data:
+                    shopping_list.items[instance_id].last_modified = item_data['last_modified']
         
         return shopping_list
 
@@ -200,16 +225,19 @@ class ShoppingListCRDT:
             "items": {}
         }
         
-        # Include full CRDT state for proper merge
-        names = set(self.set.value())
+        # Include full CRDT state for proper merge (including removed items as tombstones)
+        names = set(self.set.adds.keys())  # Usar adds em vez de value() para incluir tombstones
         for name in names:
-            ids = self.set.instance_ids(name)
+            ids = self.set.adds.get(name, set())
             
             # Merge all PN-Counter states for this item name
             merged_target_p = {}
             merged_target_n = {}
             merged_acquired_p = {}
             merged_acquired_n = {}
+            oldest_created = None
+            latest_removed = None
+            latest_modified = 0
             
             for iid in ids:
                 if iid in self.items:
@@ -226,6 +254,15 @@ class ShoppingListCRDT:
                     # Merge acquired N
                     for replica, val in item.acquired.N.items():
                         merged_acquired_n[replica] = max(merged_acquired_n.get(replica, 0), val)
+                    
+                    # Merge timestamps
+                    if oldest_created is None or item.created_at < oldest_created:
+                        oldest_created = item.created_at
+                    if item.removed_at is not None:
+                        if latest_removed is None or item.removed_at > latest_removed:
+                            latest_removed = item.removed_at
+                    if item.last_modified > latest_modified:
+                        latest_modified = item.last_modified
             
             # Compute values
             target_value = sum(merged_target_p.values()) - sum(merged_target_n.values())
@@ -237,8 +274,10 @@ class ShoppingListCRDT:
                 "acquired": {"P": merged_acquired_p, "N": merged_acquired_n},
                 "target_qty": target_value,
                 "acquired_qty": acquired_value,
+                "created_at": oldest_created or time.time(),
+                "removed_at": latest_removed,  # None se não foi removido
+                "last_modified": latest_modified,
                 "timestamp": time.time()
             }
         
         return result
-
