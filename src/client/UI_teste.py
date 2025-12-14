@@ -1005,6 +1005,8 @@ class ShoppingListApp:
         
         self.items_tree.delete(*self.items_tree.get_children())
         if self.current_list_id:
+            # Collect visible items
+            visible_items = []
             for item_id, item in self.lists[self.current_list_id]['items'].items():
                 # Filter out removed items
                 if not self._is_item_visible(item):
@@ -1014,7 +1016,14 @@ class ShoppingListApp:
                 name = item.get('name')
                 acquired = item.get('acquired_qty', item.get('acquired', 0))
                 target = item.get('target_qty', item.get('desired', 1))
-
+                
+                visible_items.append((item_id, name, acquired, target))
+            
+            # Sort items alphabetically by name (case-insensitive)
+            visible_items.sort(key=lambda x: x[1].lower() if x[1] else '')
+            
+            # Insert sorted items into tree
+            for item_id, name, acquired, target in visible_items:
                 self.items_tree.insert('', tk.END, iid=item_id, values=(
                     name, acquired, target
                 ))
