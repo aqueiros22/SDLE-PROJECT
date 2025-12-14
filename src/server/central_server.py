@@ -18,9 +18,14 @@ def run_ping_socket(context):
     socket.bind("tcp://*:5555")
     print("PING socket listening on port 5555")
     return socket
+
+def run_router_socket(context):
+    socket = context.socket(zmq.ROUTER)
+    socket.bind("tcp://*:5554")
+    return socket
             
-def hash_func(id):
-    hash_num = sum(ord(c) for c in id) % 256       
+def hash_func(id, max_nodes):
+    hash_num = sum(ord(c) for c in id) % max_nodes      
     return hash_num
 
 def get_closest_node(hash, nodes):
@@ -32,11 +37,10 @@ def get_closest_node(hash, nodes):
     return higher_nodes[0]
     
 #falta fazer time_check para ver se node que retorna fica live ou é rejeitado
-def assign_node_id(context, current_nodes, rep_socket):
-    max_nodes = 256
+def assign_node_id(context, current_nodes, router_socket, requester_id, max_nodes):
 
     if(len(current_nodes) >= max_nodes):
-        rep_socket.send_string(json.dumps({"error": "ring_full"}))
+        router_socket.send_multipart([requester_id, json.dumps({"error": "ring_full"}).encode()])
         return current_nodes, None
 
     node_num = random.randint(0, max_nodes - 1)
@@ -50,21 +54,20 @@ def assign_node_id(context, current_nodes, rep_socket):
             node_num += random.randint(5, 10)
         
         if(node_num >= max_nodes):
-            node_num -= max_nodes
+            node_num = 0
         
         attempts += 1
 
     socket = create_node_req(node_num, context)
     current_nodes[node_num] = socket
 
-    node_num_response = {"node_number": node_num}
-    rep_socket.send_string(json.dumps(node_num_response))
+    router_socket.send_multipart([requester_id, json.dumps({"node_number": node_num}).encode()])
         
     return current_nodes, node_num
 
 def create_node_req(node, context):
     socket = context.socket(zmq.REQ)
-    sock_port = 5557 + node
+    sock_port = 5557 + node + 1
     socket.bind(f"tcp://localhost:{sock_port}")
 
     #set recv timeout to avoid hanging, and drop messages on close
@@ -75,24 +78,24 @@ def create_node_req(node, context):
 
 #adds hash and reroutes to corresponding node
 #further improvement would be sendng to highest preference available node
-def node_push(message, socket, current_nodes):
+def node_push(message, socket, current_nodes, max_nodes):
     request = message.get("list", "none")  
     
     print(request)
     
     id_ = request["id"]
-    closest_node = get_closest_node(hash_func(id_), current_nodes)
+    closest_node = get_closest_node(hash_func(id_, max_nodes), current_nodes)
     
     #change so it hashes, then finds the closest node clockwise to the hash
     socket.send_string(f"{closest_node} " + json.dumps(message))
     
 #fix server hanging if recv_string doesnt receive anything
-def node_get(message, current_nodes):
+def node_get(message, current_nodes, max_nodes):
     lists_by_hash = {}
     to_ret = []
     
     for name in message.get('subscribed_lists', []):
-        h = get_closest_node(hash_func(name), current_nodes)
+        h = get_closest_node(hash_func(name, max_nodes), current_nodes)
         lists_by_hash.setdefault(h, []).append(name)
         
     print(lists_by_hash)
@@ -139,7 +142,7 @@ def deal_with_ping(context, current_nodes, ping_dict, connect_time_dict, node_nu
     return ping_dict, current_nodes, connect_time_dict
         
 #central server deals with hashing and routing of requests to appropriate thread
-def run_central_server(stop_event):
+def run_central_server(stop_event, max_nodes):
     context = zmq.Context()
     pub_socket = context.socket(zmq.PUB)
     pub_socket.bind("tcp://*:5556")
@@ -148,9 +151,12 @@ def run_central_server(stop_event):
 
     ping_socket = run_ping_socket(context)
     
+    router_socket = run_router_socket(context)
+    
     poller = zmq.Poller()
     poller.register(rep_socket, zmq.POLLIN)
     poller.register(ping_socket, zmq.POLLIN)
+    poller.register(router_socket, zmq.POLLIN)
 
     current_nodes = {}
     ping_dict = {}
@@ -169,37 +175,6 @@ def run_central_server(stop_event):
             
             ping_dict, current_nodes, connect_time_dict = deal_with_ping(context, current_nodes, ping_dict, connect_time_dict, node_num, timestamp, connect_time)
 
-            #print(f"Received ping: {ping_message}")
-            
-        if rep_socket in events:
-            message = rep_socket.recv_string()
-            message = json.loads(message)
-            method = message.get('method', "none") 
-            
-            print(f"received req, method:{method}")
-            
-            if method == "none":
-                continue
-            elif method == "push":
-                node_push(message, pub_socket, current_nodes)
-                rep_socket.send_string(json.dumps({"status": "ok"}))
-                
-            elif method == "get":
-                lists = node_get(message, current_nodes)
-                rep_socket.send_string(json.dumps({"lists" : lists}))
-                
-            elif method == "connect":
-                connect_time = message.get('time', -1) 
-                current_nodes, new_id = assign_node_id(context, current_nodes, rep_socket)
-                connect_time_dict[new_id] = connect_time
-                print(f"Connection at {connect_time}, assigned node {new_id}")
-                
-            elif method == "broadcast":
-                print(message)
-                pub_socket.send_string("update " + json.dumps(message))
-                rep_socket.send_string(json.dumps({"ok": ""}))
-                
-
         dead_nodes = []
         current_time = time.time()
 
@@ -217,6 +192,43 @@ def run_central_server(stop_event):
         for node in dead_nodes:
             del ping_dict[node]
 
+        if router_socket in events:
+            frames = router_socket.recv_multipart()
+            
+            message = json.loads(frames[1])
+            method = message.get('method', "none") 
+            
+            print(f"received request, method: {method}")
+            
+            if method == "connect":
+                connect_time = message.get('time', -1) 
+                current_nodes, new_id = assign_node_id(context, current_nodes, router_socket, frames[0], max_nodes)
+                connect_time_dict[new_id] = connect_time
+                print(f"Connection at {connect_time}, assigned node {new_id}")
+            
+            elif method == "broadcast":
+                print(f"broadcast: {message}")
+                pub_socket.send_string("update " + json.dumps(message))
+            
+            #print(f"Received ping: {ping_message}")
+            
+        if rep_socket in events:
+            message = rep_socket.recv_string()
+            message = json.loads(message)
+            method = message.get('method', "none") 
+            
+            print(f"received req, method:{method}")
+            
+            if method == "none":
+                continue
+            elif method == "push":
+                node_push(message, pub_socket, current_nodes, max_nodes)
+                rep_socket.send_string(json.dumps({"status": "ok"}))
+                
+            elif method == "get":
+                lists = node_get(message, current_nodes, max_nodes)
+                rep_socket.send_string(json.dumps({"lists" : lists}))
+
 if __name__ == "__main__":
     mp.set_start_method('spawn', force=True)
 
@@ -225,7 +237,9 @@ if __name__ == "__main__":
     processes = []
     stop_event = mp.Event()
     
-    run_central_server(stop_event)
+    max_nodes = 256
+    
+    run_central_server(stop_event, max_nodes)
     processes[0].start()
             
     try:

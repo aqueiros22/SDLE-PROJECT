@@ -67,13 +67,7 @@ def merge_data(message, data, node_num, socket, save=True):
         save_data(data)
         num_request = {'method': 'broadcast', 'sender' : node_num, 'list' : {'id' : list_id, 'state' : merged_crdt.to_server_json()}}
         socket.send_string(json.dumps(num_request))
-        
-        #can add different error messages
-        try:
-            _ = json.loads(socket.recv_string())
-        except zmq.Again:
-            print("No response from central server.")
-            return data
+        print("sent")
 
     return data
 
@@ -89,7 +83,7 @@ def run_sub_socket(node, context):
 
 def run_rep_sock(node, context):
     socket = context.socket(zmq.REP)
-    sock_port = 5557 + node
+    sock_port = 5557 + node + 1
     socket.connect(f"tcp://localhost:{sock_port}")
 
     socket.setsockopt(zmq.RCVTIMEO, 2000)
@@ -115,7 +109,7 @@ def send_current_lists(data, request, connect_time):
     }
     return response
 
-def run_node(node_num, context, connect_time, req_socket):
+def run_node(node_num, context, connect_time, dealer_socket):
     print(f"Running node {node_num}")
     
     sub_socket = run_sub_socket(node_num, context)
@@ -139,9 +133,9 @@ def run_node(node_num, context, connect_time, req_socket):
             
             if(header == "update"):
                 print(f"received update: {payload}")
-                data = merge_data(payload, data, node_num, req_socket, False)
+                data = merge_data(payload, data, node_num, dealer_socket, False)
             else:
-                data = merge_data(payload, data, node_num, req_socket)
+                data = merge_data(payload, data, node_num, dealer_socket, True)
                 
         if rep_socket in events:
             request = rep_socket.recv_string()
@@ -152,7 +146,7 @@ def run_node(node_num, context, connect_time, req_socket):
             rep_socket.send_string(json.dumps(response))
 
 
-def get_node_number(socket):
+def get_node_number(socket, context):
     current_time = time.time()
 
     #request node number from central server
@@ -163,16 +157,24 @@ def get_node_number(socket):
         response = json.loads(socket.recv_string())
     except zmq.Again:
         print("Failed to get node number from central server.")
-        return None, current_time
+        return None, current_time, socket
     
     if 'error' in response:
         print("Error from central server:", response['error'])
-        return None, current_time
+        return None, current_time, socket
 
     node_num = response.get('node_number')
     print(f"Assigned node number: {node_num}")
+    
+    socket.close()
+    
+    socket = context.socket(zmq.DEALER)
+    socket.setsockopt(zmq.IDENTITY, str(node_num).encode())
+    socket.setsockopt(zmq.RCVTIMEO, 2000)
+    socket.setsockopt(zmq.LINGER, 0)
+    socket.connect("tcp://localhost:5554")
 
-    return node_num, current_time
+    return node_num, current_time, socket
 
 #uses PUSH and PULL approach
 def run_ping_socket(context):
@@ -198,11 +200,13 @@ def start_ping(node_num, context, connect_time, ping_interval=5):
     ping_thread.start()
 
 if __name__ == "__main__":
-    context = zmq.Context()
-    req_socket = context.socket(zmq.REQ)
-    req_socket.connect("tcp://localhost:5557")
+    context = zmq.Context() #temporary socket -> unknown id
+    dealer_socket = context.socket(zmq.DEALER)
+    dealer_socket.setsockopt(zmq.RCVTIMEO, 2000)
+    dealer_socket.setsockopt(zmq.LINGER, 0)
+    dealer_socket.connect("tcp://localhost:5554")
     
-    node_num, connect_time = get_node_number(req_socket)
+    node_num, connect_time, dealer_socket = get_node_number(dealer_socket, context)
 
     if node_num is None:
         print("Node initialization failed. Exiting.")
@@ -210,5 +214,5 @@ if __name__ == "__main__":
     
     context = zmq.Context()
     start_ping(node_num, context, connect_time, 1)
-    run_node(node_num, context, connect_time, req_socket)
+    run_node(node_num, context, connect_time, dealer_socket)
 
