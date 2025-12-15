@@ -1,0 +1,67 @@
+Code References - Server Architecture
+======================================
+
+Consistent Hashing:
+  src/server/central_server.py:hash_func():lines 27-29
+  src/server/central_server.py:get_closest_node():lines 31-37
+  src/server/central_server.py:node_push():line 85
+  src/server/central_server.py:node_get():line 100
+
+Dynamic Node Management:
+  src/server/central_server.py:assign_node_id():lines 40-65
+  src/server/central_server.py:create_node_req():lines 67-76
+  src/server/ring_node.py:get_node_number():lines 140-165
+  src/server/central_server.py:run_central_server():lines 196-203
+
+Heartbeat/Fault Detection:
+  src/server/ring_node.py:start_ping():lines 176-190
+  src/server/central_server.py:run_central_server():lines 172-180
+  src/server/central_server.py:deal_with_ping():lines 130-142
+  src/server/central_server.py:run_central_server():lines 182-194
+
+Broadcast Synchronization:
+  src/server/central_server.py:node_push():line 88
+  src/server/central_server.py:run_central_server():line 207
+  src/server/ring_node.py:run_sub_socket():lines 75-84
+  src/server/ring_node.py:run_node():lines 123-130
+  src/server/ring_node.py:merge_data():lines 56-58
+
+ZeroMQ Sockets:
+  PUB/SUB - src/server/central_server.py:run_central_server():lines 152-153
+  REQ/REP - src/server/central_server.py:run_rep_sock():lines 10-14
+  PUSH/PULL - src/server/central_server.py:run_ping_socket():lines 16-20
+  ROUTER/DEALER - src/server/central_server.py:run_router_socket():lines 22-25
+
+Data Flow - PUSH (Write):
+  src/server/central_server.py:run_central_server():lines 210-215
+  src/server/central_server.py:node_push():lines 78-88
+  src/server/ring_node.py:run_node():lines 123-130
+  src/server/ring_node.py:save_data():lines 32-40
+  src/server/ring_node.py:merge_data():lines 68-69
+
+Data Flow - GET (Read):
+  src/server/central_server.py:run_central_server():lines 217-219
+  src/server/central_server.py:node_get():lines 91-128
+  src/server/ring_node.py:send_current_lists():lines 97-115
+  src/server/ring_node.py:run_node():lines 132-137
+
+Fault Tolerance - Node Restart:
+  src/server/ring_node.py:get_node_number():line 141
+  src/server/central_server.py:deal_with_ping():lines 132-134
+  src/server/ring_node.py:send_current_lists():lines 99-100
+
+Fault Tolerance - Timeouts:
+  src/server/central_server.py:create_node_req():line 73
+  src/server/ring_node.py:run_rep_sock():line 92
+  src/server/central_server.py:node_get():lines 110-117
+
+Fault Tolerance - Persistence:
+  src/server/ring_node.py:save_data():lines 32-40
+  src/server/ring_node.py:load_data():lines 17-30
+  src/server/ring_node.py:run_node():line 117
+
+Main Server Loop:
+  src/server/central_server.py:run_central_server():lines 145-233
+
+Node Main Loop:
+  src/server/ring_node.py:run_node():lines 107-137
