@@ -3,13 +3,32 @@
         "name": "Frango",
         "name_timestamp": 1765065994.5994897,
         "items": {
+            "abc": {
+                "name": "abc",
+                "target": {
+                    "P": {
+                        "6a4d5c30": 3,
+                        "2500916f": 2
+                    },
+                    "N": {}
+                },
+                "acquired": {
+                    "P": {
+                        "2500916f": 1
+                    },
+                    "N": {}
+                },
+                "target_qty": 5,
+                "acquired_qty": 1,
+                "created_at": 1765545350.2497606,
+                "removed_at": null,
+                "last_modified": 1765545350.2497606,
+                "timestamp": 1765726949.1125526
+            },
             "teste": {
                 "name": "teste",
                 "target": {
                     "P": {
-                        "2500916f": 1,
-                        "c3178eb0": 1,
-                        "21582392": 1,
                         "a87d0800": 1
                     },
                     "N": {}
@@ -18,43 +37,12 @@
                     "P": {},
                     "N": {}
                 },
-                "target_qty": 4,
+                "target_qty": 1,
                 "acquired_qty": 0,
-                "created_at": 1765545350.2497454,
-                "removed_at": 1765546020.9081876,
-                "last_modified": 1765546044.798784,
-                "timestamp": 1765547892.6114593
-            },
-            "Asa": {
-                "name": "Asa",
-                "target": {
-                    "P": {
-                        "43f7a1a3": 1,
-                        "be46c9e8": 2,
-                        "0536992f": 1
-                    },
-                    "N": {
-                        "0536992f": 2
-                    }
-                },
-                "acquired": {
-                    "P": {
-                        "be46c9e8": 2,
-                        "b4b2e849": 1,
-                        "d6d71d97": 2,
-                        "0536992f": 1
-                    },
-                    "N": {
-                        "2500916f": 2,
-                        "6a4d5c30": 1
-                    }
-                },
-                "target_qty": 2,
-                "acquired_qty": 3,
-                "created_at": 1765545350.249763,
+                "created_at": 1765546044.798784,
                 "removed_at": null,
-                "last_modified": 1765545350.2497633,
-                "timestamp": 1765547892.6114652
+                "last_modified": 1765546044.798784,
+                "timestamp": 1765726949.1125433
             },
             "Coxa": {
                 "name": "Coxa",
@@ -87,7 +75,7 @@
                 "created_at": 1765545350.2497666,
                 "removed_at": null,
                 "last_modified": 1765545350.2497666,
-                "timestamp": 1765547892.6114714
+                "timestamp": 1765726949.1124723
             },
             "Peito": {
                 "name": "Peito",
@@ -118,54 +106,38 @@
                 "created_at": 1765545350.2497532,
                 "removed_at": null,
                 "last_modified": 1765545350.2497532,
-                "timestamp": 1765547892.6114771
+                "timestamp": 1765726949.1125658
             },
-            "abc": {
-                "name": "abc",
+            "Asa": {
+                "name": "Asa",
                 "target": {
                     "P": {
-                        "6a4d5c30": 3,
-                        "2500916f": 2
+                        "43f7a1a3": 1,
+                        "be46c9e8": 2,
+                        "0536992f": 1
                     },
-                    "N": {}
+                    "N": {
+                        "0536992f": 2
+                    }
                 },
                 "acquired": {
                     "P": {
-                        "2500916f": 1
+                        "be46c9e8": 2,
+                        "b4b2e849": 1,
+                        "d6d71d97": 2,
+                        "0536992f": 1
                     },
-                    "N": {}
+                    "N": {
+                        "2500916f": 2,
+                        "6a4d5c30": 1
+                    }
                 },
-                "target_qty": 5,
-                "acquired_qty": 1,
-                "created_at": 1765545350.2497606,
+                "target_qty": 2,
+                "acquired_qty": 3,
+                "created_at": 1765545350.249763,
                 "removed_at": null,
-                "last_modified": 1765545350.2497606,
-                "timestamp": 1765547892.6114807
-            }
-        }
-    },
-    "2acb2747-a95a-4384-bb8e-a89042665e8e": {
-        "name": "Peixe",
-        "name_timestamp": 1765379250.9695807,
-        "items": {
-            "salmao": {
-                "name": "salmao",
-                "target": {
-                    "P": {
-                        "3c025355": 1
-                    },
-                    "N": {}
-                },
-                "acquired": {
-                    "P": {},
-                    "N": {}
-                },
-                "target_qty": 1,
-                "acquired_qty": 0,
-                "created_at": 1765545350.249775,
-                "removed_at": null,
-                "last_modified": 1765545350.2497752,
-                "timestamp": 1765547892.6114845
+                "last_modified": 1765545350.2497633,
+                "timestamp": 1765726949.112533
             }
         }
     },
@@ -192,7 +164,7 @@
                 "created_at": 1765545350.2497797,
                 "removed_at": null,
                 "last_modified": 1765545350.2497797,
-                "timestamp": 1765547892.6114867
+                "timestamp": 1765726949.11258
             }
         }
     }
