@@ -29,3 +29,29 @@ Main Server Loop:
 
 Node Main Loop:
   src/server/ring_node.py:run_node():lines 112-146
+
+Code References - CRDT Structure
+================================
+
+PN-Counter:
+  src/crdt/pncounter.py
+
+Item CRDT:
+  src/crdt/item.py:ItemCRDT.merge_state() lines 108-133
+
+Map Observed-Remove (MapOR):
+  src/crdt/mapor.py:MapOR.merge_state() lines 52-60
+
+Shopping List CRDT:
+  src/crdt/shoppinglist.py:ShoppingListCRDT.from_server_json() lines 155-226
+  src/crdt/shoppinglist.py:ShoppingListCRDT.to_server_json() lines 228-291
+
+Code References - User Interface interaction
+============================================
+
+Local UI interaction with server updates:
+  src/client/UI_teste.py:_handle_server_update() lines 456-556
+
+Client server connection/disconnection handling:
+  src/client/UI_teste.py:connect_to_server() lines 75-116
+  src/client/UI_teste.py:disconnect_from_server() lines 197-220
